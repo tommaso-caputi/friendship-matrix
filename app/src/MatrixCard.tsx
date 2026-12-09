@@ -47,6 +47,7 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
   const [draft, setDraft] = useState(mx.text)
   const [drawCols, setDrawCols] = useState(() => hexToCols(mx.draw))
   const drawing = useRef(false) // mentre disegni non mi riallineo a quello che rimanda la matrice
+  const [erase, setErase] = useState(false) // matita o gomma
   const [bright, setBright] = useState(mx.bright)
   const [speed, setSpeed] = useState(mx.speed)
   const [frame, setFrame] = useState(0)
@@ -128,7 +129,7 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
   return (
     <section className="card matrix-card">
       <h2>Matrice</h2>
-      {mx.mode === 'draw' ? <DrawEditor cols={drawCols} onChange={changeDrawing} /> : <MatrixPreview cols={cols} bright={bright} />}
+      {mx.mode === 'draw' ? <DrawEditor cols={drawCols} erase={erase} onChange={changeDrawing} /> : <MatrixPreview cols={cols} bright={bright} />}
 
       <div className="tabs four" role="tablist">
         {MODES.map((m) => (
@@ -195,7 +196,15 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
 
       {mx.mode === 'draw' && (
         <>
-          <p className="hint">Tocca o trascina il dito sui LED: la tua matrice cambia mentre disegni. Partendo da un LED acceso, cancelli.</p>
+          <p className="hint">Tocca o trascina il dito sui LED: la tua matrice cambia mentre disegni. Per spegnerli usa la gomma.</p>
+          <div className="tabs" role="tablist" aria-label="Strumento">
+            <button role="tab" aria-selected={!erase} className={!erase ? 'active' : ''} onClick={() => setErase(false)}>
+              ✏️ Matita
+            </button>
+            <button role="tab" aria-selected={erase} className={erase ? 'active' : ''} onClick={() => setErase(true)}>
+              🧽 Gomma
+            </button>
+          </div>
           <div className="button-row">
             <button className="secondary" disabled={empty} onClick={() => changeDrawing(Array(32).fill(0))}>
               Cancella

@@ -6,12 +6,13 @@ const CELL = 4
 
 type Props = {
   cols: number[] // 32 colonne, bit 0 = riga in alto
+  erase: boolean // gomma: spegne i LED invece di accenderli
   onChange: (cols: number[]) => void
 }
 
-// Editor a pixel 32x8, disegnato come la matrice vera. Si tocca (o si trascina il dito) per accendere i LED;
-// se il primo LED toccato era acceso, il trascinamento li spegne (gomma).
-export function DrawEditor({ cols, onChange }: Props) {
+// Editor a pixel 32x8, disegnato come la matrice vera. Si tocca (o si trascina il dito) per accendere i LED
+// (un LED gia' acceso resta acceso); con la gomma li spegne.
+export function DrawEditor({ cols, erase, onChange }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const painting = useRef<boolean | null>(null) // true = accendo, false = spengo, null = dito alzato
   const current = useRef(cols) // ultimo disegno, aggiornato subito anche durante il trascinamento
@@ -50,7 +51,7 @@ export function DrawEditor({ cols, onChange }: Props) {
         const p = cellAt(e)
         if (!p) return
         e.currentTarget.setPointerCapture(e.pointerId)
-        painting.current = !(((current.current[p.x] ?? 0) >> p.y) & 1)
+        painting.current = !erase
         paint(p.x, p.y, painting.current)
       }}
       onPointerMove={(e) => {

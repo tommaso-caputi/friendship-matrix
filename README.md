@@ -78,7 +78,7 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    **Nome della matrice**: rotellina → *Impostazioni* → sezione *Nome della matrice* → *Salva*. Lo vedono il display
    e le altre matrici ("Tommaso ti pensa"); max 10 lettere, senza accenti (il font del display non li ha).
 2. **Matrice**: anteprima dal vivo (stesso font della matrice vera) e scelta tra **Orologio**, **Testo**, **Disegno** e **Spenta**.
-   **Disegno**: la griglia 32x8 diventa un editor; si tocca o si trascina il dito sui LED (partendo da un LED acceso si cancella),
+   **Disegno**: la griglia 32x8 diventa un editor; si tocca o si trascina il dito sui LED per accenderli (con la **Gomma** si spengono),
    la propria matrice si aggiorna mentre si disegna e il disegno resta salvato. *Cancella*, *Inverti* e
    **Invia alle altre matrici**: sulle altre parte il segnale, scorre "Tommaso:" e poi il disegno resta acceso 10 s
    (sull'OLED il disegno ingrandito).

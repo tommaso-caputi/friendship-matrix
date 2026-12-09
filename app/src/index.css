@@ -303,3 +303,4 @@ input:focus::placeholder { color: transparent; }
 .button-row { display: flex; gap: 8px; }
 .button-row button { flex: 1; padding: 11px; font-size: 15px; }
 .incoming-draw { padding: 0 20px; margin-top: 10px; }
+.matrix-card .tabs:not(.four) { background: var(--bg); }
