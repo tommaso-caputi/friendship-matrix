@@ -36,12 +36,14 @@ type Props = {
   mx: MatrixSettings
   onChange: (patch: Partial<MatrixSettings>) => void
   status: BleStatus
-  drawSent: '' | 'sending' | 'ok' | 'fail'
-  onSendDrawing: (hex: string) => void
+  // invio alle altre matrici: stato dell'ultimo invio e cosa era (testo o disegno)
+  sent: '' | 'sending' | 'ok' | 'fail'
+  sentKind: 'text' | 'draw'
+  onSend: (m: { text: string } | { draw: string }) => void
 }
 
 // Uso "da solo" della matrice: orologio, un testo, luminosita'. I segnali in arrivo hanno sempre la precedenza.
-export function MatrixCard({ mx, onChange, status, drawSent, onSendDrawing }: Props) {
+export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Props) {
   const [draft, setDraft] = useState(mx.text)
   const [drawCols, setDrawCols] = useState(() => hexToCols(mx.draw))
   const drawing = useRef(false) // mentre disegni non mi riallineo a quello che rimanda la matrice
@@ -119,7 +121,9 @@ export function MatrixCard({ mx, onChange, status, drawSent, onSendDrawing }: Pr
   }
   useEffect(() => () => window.clearTimeout(drawTimer.current), [])
   const empty = drawCols.every((c) => c === 0)
-  const canSendDrawing = status.mqtt && status.matrices !== 0 && !empty && drawSent !== 'sending'
+  const canSend = status.mqtt && status.matrices !== 0 && sent !== 'sending'
+  const textSent = sentKind === 'text' ? sent : ''
+  const drawSent = sentKind === 'draw' ? sent : ''
 
   return (
     <section className="card matrix-card">
@@ -167,6 +171,10 @@ export function MatrixCard({ mx, onChange, status, drawSent, onSendDrawing }: Pr
             </button>
           </form>
           {draft.length === 0 && <p className="hint">Testo vuoto: la matrice resta spenta.</p>}
+          <button className="secondary" disabled={!canSend || !draft.trim()} onClick={() => onSend({ text: draft.trim() })}>
+            {textSent === 'sending' ? 'Invio…' : 'Invia alle altre matrici'}
+          </button>
+          <p className={'hint' + (textSent === 'fail' ? ' warn' : '')}>{sendHint(status, textSent, 'text')}</p>
           {scrolls && (
             <label>
               Velocità
@@ -196,10 +204,10 @@ export function MatrixCard({ mx, onChange, status, drawSent, onSendDrawing }: Pr
               Inverti
             </button>
           </div>
-          <button className="primary" disabled={!canSendDrawing} onClick={() => onSendDrawing(colsToHex(drawCols))}>
+          <button className="primary" disabled={!canSend || empty} onClick={() => onSend({ draw: colsToHex(drawCols) })}>
             {drawSent === 'sending' ? 'Invio…' : 'Invia alle altre matrici'}
           </button>
-          <p className={'hint' + (drawSent === 'fail' ? ' warn' : '')}>{drawHint(status, drawSent)}</p>
+          <p className={'hint' + (drawSent === 'fail' ? ' warn' : '')}>{sendHint(status, drawSent, 'draw')}</p>
         </>
       )}
 
@@ -223,10 +231,15 @@ export function MatrixCard({ mx, onChange, status, drawSent, onSendDrawing }: Pr
   )
 }
 
-function drawHint(st: BleStatus, sent: Props['drawSent']) {
-  if (sent === 'ok') return 'Disegno inviato!'
-  if (sent === 'fail') return 'Disegno non inviato: la matrice non è connessa a internet.'
+// Riga sotto "Invia alle altre matrici", per il testo e per il disegno.
+function sendHint(st: BleStatus, sent: Props['sent'], kind: 'text' | 'draw') {
+  const what = kind === 'text' ? 'Messaggio' : 'Disegno'
+  if (sent === 'ok') return `${what} inviato!`
+  if (sent === 'fail') return `${what} non inviato: la matrice non è connessa a internet.`
   if (!st.mqtt) return 'Per mandarlo alle altre serve la connessione a internet.'
   if (st.matrices === 0) return 'Nessun’altra matrice online in questo momento.'
-  return 'Alle altre: segnale, poi il tuo nome e il disegno per 10 secondi.'
+  const who = st.matrices === undefined ? 'le altre matrici online' : st.matrices === 1 ? '1 matrice online' : `${st.matrices} matrici online`
+  return kind === 'text'
+    ? `Lo ricevono ${who}: segnale, poi “${st.name}: testo” scorre 3 volte.`
+    : `Lo ricevono ${who}: segnale, poi il tuo nome e il disegno per 10 secondi.`
 }

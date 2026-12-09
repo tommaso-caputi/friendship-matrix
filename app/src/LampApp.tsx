@@ -7,7 +7,6 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { LogList } from './LogList'
 import { IncomingAnimation } from './IncomingAnimation'
 import { MatrixCard } from './MatrixCard'
-import { MessageCard } from './MessageCard'
 
 export function LampApp() {
   const ble = useLampBle()
@@ -99,12 +98,11 @@ export function LampApp() {
               mx={st!.mx}
               onChange={ble.setMatrix}
               status={st!}
-              drawSent={ble.msgKind === 'draw' ? ble.msgSent : ''}
-              onSendDrawing={(draw) => ble.sendMessage({ draw })}
+              sent={ble.msgSent}
+              sentKind={ble.msgKind}
+              onSend={ble.sendMessage}
             />
           )}
-
-          <MessageCard status={st!} sent={ble.msgKind === 'text' ? ble.msgSent : ''} onSend={ble.sendMessage} />
 
           <section>
             <h2 className="section-title">Ultimi segnali</h2>

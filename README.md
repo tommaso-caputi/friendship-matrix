@@ -84,8 +84,8 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    (sull'OLED il disegno ingrandito).
    Nel testo si possono usare le lettere accentate e `<3` per un cuore; l'app dice se ci sta (resta fisso) o scorre.
    Cursori per luminosità e velocità di scorrimento. Le impostazioni restano salvate nella matrice.
-   **Scrivi alle altre matrici**: un testo (max 60 caratteri, `<3` = cuore) che arriva a **tutte** le altre matrici online
-   del gruppo: sulla loro matrice parte l'animazione del segnale, poi scorre "Tommaso: testo" 3 volte e tornano a
+   In **Testo**, oltre a *Mostra* (sulla propria matrice), **Invia alle altre matrici** manda il testo (max 60 caratteri,
+   `<3` = cuore) a **tutte** le altre matrici online del gruppo: sulla loro matrice parte l'animazione del segnale, poi scorre "Tommaso: testo" 3 volte e tornano a
    quello che mostravano; l'OLED mostra "Da Tommaso:" e il testo, l'app collegata a quella matrice lo fa vedere a schermo intero.
    Le lampade non lo ricevono. Chi è spento in quel momento non lo riceve (non viene salvato). Resta nel registro.
 3. Il riquadro WiFi dice se la matrice è connessa (rete, segnale, IP), si sta connettendo o non ci riesce (e perché).
