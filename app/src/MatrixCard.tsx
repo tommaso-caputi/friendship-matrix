@@ -171,7 +171,7 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
             </button>
           </form>
           {draft.length === 0 && <p className="hint">Testo vuoto: la matrice resta spenta.</p>}
-          <button className="secondary" disabled={!canSend || !draft.trim()} onClick={() => onSend({ text: draft.trim() })}>
+          <button className="primary" disabled={!canSend || !draft.trim()} onClick={() => onSend({ text: draft.trim() })}>
             {textSent === 'sending' ? 'Invio…' : 'Invia alle altre matrici'}
           </button>
           <p className={'hint' + (textSent === 'fail' ? ' warn' : '')}>{sendHint(status, textSent, 'text')}</p>
