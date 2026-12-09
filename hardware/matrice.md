@@ -1,0 +1,115 @@
+# Friendship matrix: hardware
+
+Una scatolina stampata in 3D con
+- **davanti**: matrice MAX7219 "4 in 1" rossa (32x8 pixel, LED su zoccoli e MAX7219 sotto, 132 x 32 x 13 mm misurata, pin d'ingresso 7 mm su un lato) dietro una **finestra aperta** con cornice smussata
+  (copre 0,8 mm del bordo). Opzionale: lastrina di **plexiglass fumé** 130 x 34 x 2 mm davanti ai LED (`PLEXI_T = 2.0` in `custodia.py`);
+- **sopra**: l'OLED 0,96" (SSD1306, scheda 26 x 26) con le informazioni
+  e un **cuore inciso**: sotto c'è il TTP223 (modulo HW-763 da 14 x 11 x 1 mm), si tocca il cuore.
+  Tutti e due entrano **a scatto** in una staffa (ripiani sotto la scheda, linguette con dentino sopra); la staffa poi si avvita
+  sotto il coperchio (due colonnine, 2 viti M3 x 6) e preme il componente contro la plastica;
+- **dietro**: la USB-C dell'ESP32-C3 Super Mini (alimenta tutto).
+
+Misure esterne: **164,8 x 51,3 x 40,8 mm**. File in `custodia/`.
+
+![montata](custodia/anteprima_fronte.png)
+In giallo nelle anteprime: lo spazio lasciato per i pin e i fili saldati.
+
+![interno](custodia/anteprima_interno.png)
+![staffe](custodia/anteprima_staffe.png)
+![staffa OLED](custodia/anteprima_staffa_oled.png)
+![staffa touch](custodia/anteprima_staffa_touch.png)
+
+## Cosa fa
+
+| | |
+|---|---|
+| Uso normale | La matrice mostra l'**orologio** (preso da internet, i due punti lampeggiano), un **testo** scelto dall'app (fisso se ci sta, altrimenti scorre) oppure è **spenta**. Luminosità e velocità dall'app. |
+| Arriva un segnale | Sempre, anche a matrice spenta: cornice che lampeggia, **cuore che batte**, poi scorre "**Tommaso ti pensa ♥**". L'OLED fa la sua animazione, l'app (se collegata) la sua. Poi si torna all'orologio o al testo. |
+| Tocco breve sul cuore | Segnale a tutti gli amici del gruppo, matrici e lampade (sulla matrice: due battiti di conferma) |
+| Tocco lungo (~1 s) | Spegne / riaccende la matrice |
+| 10 s | Cancella il WiFi |
+
+## Collegamenti (ESP32-C3 Super Mini)
+
+| Componente | Pin | ESP32-C3 |
+|---|---|---|
+| Matrice | VCC | **5V** (non 3V3) |
+| | GND | GND |
+| | DIN | 10 |
+| | CS | 3 |
+| | CLK | 4 |
+| OLED | VCC / GND | 3V3 / GND |
+| | SDA / SCL | 6 / 7 |
+| TTP223 | VCC / GND | 3V3 / GND |
+| | I/O | 5 |
+
+- Un **condensatore elettrolitico da 220–470 µF** (li hai) tra VCC e GND della matrice, vicino al connettore: assorbe i picchi quando si accende tutta.
+- **Diodo obbligatorio** (provato il 9/12/2026): con VCC a 5 V il primo modulo funziona ma gli altri tre restano accesi
+  a tutta luminosità e non rispondono, perché CLK e CS a 3,3 V non bastano al MAX7219 a 5 V. Con VCC a 3,3 V va tutto.
+  Soluzione: diodo **1N4007 o 1N5408** (non Schottky) in serie sul VCC della matrice, striscia verso la matrice (~4,3 V);
+  condensatore dopo il diodo, lato matrice. Non lasciare la matrice sul 3V3: il regolatore del C3 non regge anche il WiFi.
+- **Debug**: `firmware/debug_matrice/debug_matrice.ino` prova solo la matrice (LED, ordine dei moduli, orientamento, tipo di modulo, alimentazione): menu nel Monitor seriale (1 tutti accesi, 2 tutti spenti, 3–8 test, 9 reinizializza).
+- Consumo: con luminosità bassa/media e testo, 100–300 mA. Va bene qualsiasi caricatore USB.
+- Se il testo esce a specchio, sottosopra o mescolato tra i moduli: in `config.h` cambia `MX_HW_TYPE`
+  (`FC16_HW` → `GENERIC_HW`, `PAROLA_HW` o `ICSTATION_HW`).
+
+## Stampa
+
+`custodia/custodia.py` genera `corpo.stl`, `coperchio.stl` e `staffe.stl` (già orientati per la stampa) e le anteprime.
+
+| Pezzo | Come | Note |
+|---|---|---|
+| `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero (la finestra è aperta). La cornice sopra la finestra è un ponte di 130 mm: con 2-3 perimetri si stampa senza supporti; se cede, attiva i supporti solo lì. |
+| `coperchio.stl` | già girato (faccia superiore sul piatto), **senza supporti** | colore libero. La faccia sul piatto è quella che si vede: su piatto liscio/testurizzato viene pulita. |
+| `staffe.stl` | base sul piatto, linguette in su, **senza supporti** | le due staffe (OLED e touch). Meglio **PETG** se ce l'hai (le linguette flettono meglio), va bene anche il PLA. Stampale per prime: in 20 minuti provi l'incastro con i componenti veri. |
+
+Impostazioni: layer 0,2 mm, 3 perimetri, riempimento 15–20 %. 
+Viteria: **4 viti M3 x 8–10 mm a testa svasata** per il coperchio + **4 viti M3 x 6 a testa bombata/cilindrica** per le staffe
+(autofilettanti per plastica, o normali M3: il foro da 2,5 mm si filetta da solo; non usare viti più lunghe di 6 mm nelle staffe, buchierebbero il coperchio).
+Opzionale: 4 gommini adesivi da 8 mm sotto (ci sono gli incavi).
+
+**Consiglio**: quando arrivano i pezzi, misura e controlla in cima a `custodia.py` le righe segnate `<-- MISURA`
+(spessore della matrice `MX_D`, vetro dell'OLED, scheda dell'OLED `OLED_BOARD`, modulo TTP223 `TOUCH_MOD`, dimensioni del C3), rigenera e stampa prima il **coperchio** (meno di un'ora):
+è il pezzo con gli incastri più precisi.
+
+```bash
+cd hardware/custodia
+python3 -m venv .venv && .venv/bin/pip install manifold3d numpy trimesh matplotlib
+.venv/bin/python custodia.py     # controlla anche che i componenti non tocchino la plastica
+```
+
+## Montaggio
+
+1. **Fili alla matrice**: sul connettore d'ingresso (DIN) salda 5 fili da ~15 cm direttamente ai pin, piegati verso
+   il retro: ai lati ci sono 14 mm (7 di pin + 7 per saldatura e curva del filo), i connettori Dupont non ci stanno.
+   Per la prova sul tavolo invece i Dupont femmina vanno benissimo: si salda solo quando tutto funziona.
+2. **Prova tutto sul tavolo** (firmware caricato, WiFi configurato) prima di chiudere.
+3. **Matrice**: allinea i 4 blocchi LED negli zoccoli e togli la pellicola. (Se usi il plexiglass, mettilo prima nella sua tasca dietro la cornice.)
+   Si **cala dritta dall'alto** con i LED contro la cornice (la tasca nella parete è aperta in cima) finché appoggia sul gradino:
+   sta tra i due fermi laterali, la nervatura dietro le impedisce di uscire dalla tasca e quella del coperchio la tiene giù.
+   Il video `custodia/montaggio.mp4` (generato da `custodia/video.py`) mostra tutto il montaggio.
+   Se balla, un punto di colla a caldo sui lati.
+4. **ESP32-C3**: salda i due pettini con i **pin verso l'alto** (plastica sopra la scheda): sotto sporgono solo le saldature,
+   che passano tra i binari della culla. I fili si saldano in cima ai pin (con guaina termorestringente): sopra ci sono 22 mm liberi.
+   Metti la scheda nella culla sul fondo, USB-C verso il foro dietro. Prova a infilare il cavo prima di incollarlo.
+5. **OLED**: i 4 pin restano sul retro (verso il basso): salda i fili in cima ai pin, con la guaina; sotto la tacca della staffa ci sono 25 mm liberi.
+   Spingi la scheda nella sua staffa, vetro verso l'alto e pin verso la **tacca**, finché le 4 linguette
+   agli angoli scattano sopra il bordo. Poi appoggia il tutto sotto il coperchio (il vetro entra nella sua tasca) e avvita la staffa
+   con 2 viti M3 x 6. Niente colla. Se l'incastro è troppo duro o troppo lasco, cambia `CLIP_GAP` o `CLIP_LIP` in `custodia.py`.
+6. **TTP223**: il modulo ha solo 3 fori (GND, I/O, VCC): infila i fili **dalla parte dei componenti** e salda; sul lato della piazzola
+   le saldature restano in un incavo del coperchio (tagliale corte). Sotto la tacca ci sono 25 mm liberi per i fili.
+   Un pezzetto di biadesivo sottile sulla piazzola la tiene ben appoggiata alla plastica. Spingi il modulo nella sua staffa con la **piazzola del sensore verso l'alto**
+   e i **pin verso l'OLED** (dalla parte senza fermo, sopra la tacca): le 2 linguette scattano sui lati lunghi. Avvita la staffa sotto il cuore.
+   Sente il dito attraverso 1,6 mm di plastica; se è poco sensibile, sul modulo c'è il pad "A" per aumentare la sensibilità
+   (oppure abbassa `TOUCH_SKIN` a 1.2).
+7. Condensatore sulla matrice, chiudi con le 4 viti.
+
+## Da comprare
+
+- 2 matrici MAX7219 4 in 1 (meglio 3, una di scorta)
+- 2 ESP32-C3 Super Mini (quelle che hai servono alle lampade) e almeno 1 OLED 0,96" (ne hai 3: 2 vanno alle lampade)
+- viti M3 svasate (x 8–10 mm) e M3 x 6 a testa bombata, gommini (opzionali)
+- filamento PLA
+- opzionale: plexiglass fumé 2 mm (una lastrina 130 x 34 per scatola, si taglia da un foglio A5)
+
+- **2 diodi 1N4007 o 1N5408** (uno per matrice, obbligatori: vedi Collegamenti)

@@ -1,0 +1,36 @@
+#pragma once
+#include "state.h"
+
+/*
+  Bluetooth: l'app (Web Bluetooth, es. Bluefy su iPhone) parla con la matrice con righe JSON.
+
+  app -> matrice (write su RX):
+    {"cmd":"status"}                      chiede lo stato
+    {"cmd":"scan"}                        cerca le reti WiFi
+    {"cmd":"wifi","ssid":"..","pass":".."}  salva il WiFi e riavvia la matrice
+    {"cmd":"config","name":".."}          cambia il nome
+    {"cmd":"touch"}                       manda un segnale come se avessi toccato la matrice
+    {"cmd":"log"}                         chiede il registro
+    {"cmd":"msg","text":".."}             manda il testo a tutte le altre matrici (max 60 byte, "<3" = cuore)
+    {"cmd":"msg","draw":"<64 hex>"}       ... oppure un disegno 32x8
+    {"cmd":"matrix","mode":"clock|text|draw|off","text":"..","draw":"<64 hex>","bright":0-15,"speed":1-5}
+                                          matrice: cambia solo i campi presenti ("<3" nel testo = cuore)
+
+  matrice -> app (notify su TX, ogni messaggio termina con '\n' e puo' arrivare a pezzi):
+    {"t":"status","id","name","wifi":"none|connecting|ok|fail","ssid","rssi","ip","reason","mqtt","peers","clock",
+     "matrices":2,                        altre matrici online (quelle che ricevono i messaggi)
+     "online":["Marco","Giulia"],         nomi di chi e' online adesso (finche' non arriva il nome: l'id)
+     "mx":{"mode":"clock|text|draw|off","text","draw","bright","speed"}}
+    {"t":"scan","nets":[{"s":"Casa","r":-52,"l":true}, ...]}
+    {"t":"log","items":[{"d":"in|out","n":"Marco","ts":1765100000,"m":"testo"}, ...]}   "m" solo per i messaggi
+    {"t":"sent","ok":true}
+    {"t":"msgsent","ok":true}             risposta a "msg"
+    {"t":"saved"}                         WiFi salvato: la matrice si riavvia tra un attimo
+    {"t":"incoming","n":"Marco"}          la matrice ha appena ricevuto un segnale (l'app mostra l'animazione)
+    {"t":"incoming","n":"Marco","m":".."}   ... o un messaggio
+    {"t":"incoming","n":"Marco","d":"<64 hex>"}   ... o un disegno
+*/
+
+void bleBegin();
+void bleLoop();
+void bleNotifyIncoming(const char *name, const char *text = nullptr, const char *draw = nullptr);  // avvisa l'app: segnale, messaggio o disegno

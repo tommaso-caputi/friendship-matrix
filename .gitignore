@@ -1,0 +1,10 @@
+# credenziali del broker: mai su GitHub
+secrets.h
+.DS_Store
+
+# file compilati da Arduino IDE ("Esporta binario compilato")
+firmware/*/build/
+
+# ambiente Python per la custodia 3D
+hardware/custodia/.venv/
+__pycache__/

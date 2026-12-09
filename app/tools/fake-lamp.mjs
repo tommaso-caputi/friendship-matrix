@@ -1,0 +1,122 @@
+// Matrice finta da terminale: si comporta come il firmware (stesso protocollo MQTT).
+// Serve per provare l'app senza hardware.
+//
+//   node tools/fake-lamp.mjs --name Marco
+//   (Invio = tocco, scrivi un testo + Invio = messaggio alle matrici, "/cuori" = disegno di prova, Ctrl+C per spegnerla)
+//
+// Opzioni: --name --id a1b2c3 --broker wss://... --user --pass
+import mqtt from 'mqtt'
+import { randomBytes } from 'node:crypto'
+import readline from 'node:readline'
+
+const arg = (k, d) => {
+  const i = process.argv.indexOf(`--${k}`)
+  return i > 0 ? process.argv[i + 1] : d
+}
+const group = 'gruppo_di_prova' // fisso, come nel firmware
+const id = arg('id', randomBytes(3).toString('hex'))
+let name = arg('name', `Finta ${id}`)
+const log = [] // registro, piu' recente prima
+const base = `fl1/${group}/`
+const T = {
+  online: `${base}lamp/${id}/online`,
+  info: `${base}lamp/${id}/info`,
+  touch: `${base}touch/${id}`,
+  set: `${base}lamp/${id}/set`,
+  status: `${base}lamp/${id}/status`,
+  log: `${base}lamp/${id}/log`,
+  msg: `${base}msg/${id}`,
+}
+
+const c = mqtt.connect(arg('broker', 'wss://broker.hivemq.com:8884/mqtt'), {
+  clientId: `lamp-${id}`,
+  username: arg('user'),
+  password: arg('pass'),
+  will: { topic: T.online, payload: '0', retain: true, qos: 1 },
+})
+
+// disegno 32x8 -> righe di testo, per vedere nel terminale quelli che arrivano
+const drawingToText = (hex) =>
+  Array.from({ length: 8 }, (_, y) =>
+    Array.from({ length: 32 }, (_, x) => ((parseInt(hex.slice(2 * x, 2 * x + 2), 16) >> y) & 1 ? '█' : '·')).join(''),
+  ).join('\n')
+// disegno di prova: quattro cuori
+const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']
+const heartsHex = () => {
+  const cols = Array(32).fill(0)
+  for (let k = 0; k < 4; k++)
+    HEART.forEach((row, y) => [...row].forEach((ch, x) => ch === '#' && (cols[k * 8 + x] |= 1 << (y + 1))))
+  return cols.map((c) => c.toString(16).padStart(2, '0')).join('')
+}
+
+const publishInfo = () => c.publish(T.info, JSON.stringify({ name, kind: 'matrix' }), { retain: true, qos: 1 })
+const addLog = (d, n, m) => {
+  log.unshift({ d, n, ts: Math.floor(Date.now() / 1000), ...(m ? { m } : {}) })
+  log.length = Math.min(log.length, 10)
+  c.publish(T.log, JSON.stringify({ items: log }), { retain: true, qos: 1 })
+}
+
+c.on('connect', () => {
+  console.log(`✔ "${name}" (${id}) connessa, gruppo "${group}". Invio = tocco, testo + Invio = messaggio.`)
+  c.publish(T.online, '1', { retain: true, qos: 1 })
+  publishInfo()
+  c.publish(T.status, JSON.stringify({ ssid: 'WiFi finto', rssi: -58, ip: '127.0.0.1' }), { retain: true, qos: 1 })
+  c.publish(T.log, JSON.stringify({ items: log }), { retain: true, qos: 1 })
+  c.subscribe([`${base}lamp/+/online`, `${base}lamp/+/info`, `${base}touch/+`, `${base}msg/+`, T.set], { qos: 1 })
+})
+c.on('error', (e) => console.error('errore:', e.message))
+
+c.on('message', (topic, buf, packet) => {
+  const text = buf.toString()
+  const rest = topic.slice(base.length)
+  if (topic === T.set) {
+    const p = JSON.parse(text)
+    if (p.name) name = p.name
+    console.log(`⚙︎  comando set ricevuto → nome "${name}"`)
+    publishInfo()
+    return
+  }
+  const m = rest.match(/^touch\/([0-9a-f]{6})$/)
+  if (m && m[1] !== id && text) {
+    const p = JSON.parse(text)
+    if (packet.retain) console.log(`   (ultimo tocco salvato: ${p.name})`)
+    else {
+      console.log(`💡 ${p.name} ti pensa! (lampeggio)`)
+      addLog('in', p.name)
+    }
+    return
+  }
+  const mm = rest.match(/^msg\/([0-9a-f]{6})$/)
+  if (mm && mm[1] !== id && text && !packet.retain) {
+    const p = JSON.parse(text)
+    if (p.draw) console.log(`🎨 disegno da ${p.name}:\n${drawingToText(p.draw)}`)
+    else console.log(`✉️  messaggio da ${p.name}: "${p.text}"`)
+    addLog('in', p.name, p.draw ? '(disegno)' : p.text)
+    return
+  }
+  const o = rest.match(/^lamp\/([0-9a-f]{6})\/online$/)
+  if (o && o[1] !== id) console.log(`   matrice ${o[1]} ${text === '1' ? 'online' : 'offline'}`)
+})
+
+readline.createInterface({ input: process.stdin }).on('line', (line) => {
+  const text = line.trim()
+  if (text === '/cuori') {
+    c.publish(T.msg, JSON.stringify({ name, draw: heartsHex(), ts: Math.floor(Date.now() / 1000) }), { qos: 1 })
+    addLog('out', name, '(disegno)')
+    console.log('🎨 disegno inviato (quattro cuori)')
+    return
+  }
+  if (text) {
+    c.publish(T.msg, JSON.stringify({ name, text, ts: Math.floor(Date.now() / 1000) }), { qos: 1 })
+    addLog('out', name, text)
+    console.log(`✉️  messaggio inviato: "${text}"`)
+    return
+  }
+  c.publish(T.touch, JSON.stringify({ name, ts: Math.floor(Date.now() / 1000) }), { retain: true, qos: 1 })
+  addLog('out', name)
+  console.log('♥  tocco inviato')
+})
+
+process.on('SIGINT', () => {
+  c.publish(T.online, '0', { retain: true, qos: 1 }, () => c.end(false, () => process.exit(0)))
+})
