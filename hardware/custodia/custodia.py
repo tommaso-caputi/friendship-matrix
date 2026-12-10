@@ -1,8 +1,8 @@
 """
 Custodia stampabile in 3D per la friendship matrix.
 
-  davanti : matrice MAX7219 4 in 1 (128 x 32 mm) dietro una finestra aperta con cornice
-            (opzionale: plexiglass fumé davanti ai LED, vedi PLEXI_T)
+  davanti : matrice MAX7219 4 in 1 (132 x 32 mm) con i LED a filo della faccia davanti: si cala dall'alto in un
+            incastro (gradino sotto, fermi ai lati, nervatura dietro) e la barra davanti del coperchio la chiude sopra
   sopra   : OLED 0,96" con le informazioni + cuore inciso sopra il sensore touch TTP223 (modulo piccolo 15 x 11),
             che entrano a scatto in due staffe; le staffe si avvitano sotto il coperchio (2 viti M3 x 6 ciascuna)
   dietro  : foro per la USB-C dell'ESP32-C3 Super Mini (appoggiato sul fondo)
@@ -32,6 +32,11 @@ MX_D = 13.0               # matrice: dalla faccia dei LED al punto piu' dietro (
 MX_PIN_OUT = 7.0          # pin a 90 gradi: sporgono 7 mm oltre la scheda, su UN solo lato corto (misurato)
 MX_PIN_GAP = 14.0         # spazio ai lati: pin + saldatura e curva dei fili. 14 tiene la larghezza W del
                           # coperchio gia' stampato (164,8 mm)
+MX_PCB_T = 1.6           # spessore della scheda della matrice
+MX_SLOT_D = 3.0          # fessura tra il retro dei blocchi LED e la scheda, sui bordi lunghi (misurata 10/12)   <-- MISURA
+MX_SLOT_H = 2.0          # quanto e' libera la fessura dal bordo verso l'interno, prima degli zoccoli (10/12)  <-- MISURA
+TONGUE_G = 0.3           # gioco del dente nella fessura (davanti/dietro e in altezza)
+TONGUE_X = 60.0          # i denti vanno da -60 a +60: le estremita' (pin d'ingresso) restano libere
 MX_D_COPERCHIO = 16.0     # MX_D con cui e' stato stampato il coperchio: fissa la posizione dell'OLED
 
 # OLED 0,96" (SSD1306): scheda 26 x 26 misurata, 4 pin in alto (GND VCC SCL SDA)
@@ -52,14 +57,17 @@ HEART_W, HEART_DEPTH = 15.0, 0.5
 
 # staffe a incastro: la scheda entra a scatto tra un ripiano (sotto) e un dentino (sopra),
 # poi la staffa si avvita a due colonnine del coperchio e preme il componente contro il coperchio
-STAFFA_T = 2.5        # spessore della base
-CLIP_H = 5.0          # dalla base al retro della scheda: e' anche la lunghezza che flette
-CLIP_T = 1.0          # spessore della linguetta che flette
+STAFFA_T = 3.0        # spessore della base (era 2,5)
+CLIP_H = 7.0          # dalla base al retro della scheda: e' anche la lunghezza che flette (era 5: piu' lunga = flette
+                      # di piu' senza rompersi)
+CLIP_T = 1.6          # spessore della linguetta che flette (era 1,0: una si e' rotta)
+CLIP_ROOT = 1.5       # rinforzo a 45 gradi alla radice della linguetta, dove si rompe
 CLIP_GAP = 0.15       # gioco tra scheda e linguetta
 CLIP_LIP = 0.5        # quanto il dentino copre il bordo della scheda
 CLIP_LIP_T = 0.6      # spessore del dentino
 CLIP_SHELF = 0.8      # quanto il ripiano entra sotto la scheda
-POST_T = 1.2          # fermi laterali (non flettono)
+POST_T = 2.0          # fermi laterali (non flettono)
+SPLAY = 1.2           # spazio nel coperchio oltre le linguette: con la scheda dentro si allargano
 SCREW_SMALL = 2.5     # colonnine delle staffe: foro per M3 autofilettante (vite M3 x 6)
 
 C3_W, C3_L, C3_T = 18.2, 22.8, 1.0  # ESP32-C3 Super Mini 18 x 22,52 (misurata) + gioco
@@ -71,10 +79,8 @@ USB_HOLE = (13.5, 8.0)              # il foro lascia entrare anche la parte in g
 WALL = 2.4       # pareti (6 passate da 0,4)
 FLOOR = 2.4
 LID = 2.4
-FRONT_LIP = 1.2  # cornice davanti alla matrice (spessore)
-LEDGE = 0.8      # quanto la cornice copre il bordo della matrice (i LED esterni restano visibili)
-WIN_CHAMFER = 0.8  # smusso a 45 gradi sul bordo della finestra
-PLEXI_T = 0.0    # plexiglass fumé dietro la cornice (es. 2.0 per una lastrina 130 x 34 x 2). 0 = niente
+MX_G = 0.15      # gioco tra matrice e finestra (ai lati): stretto, la matrice si tiene anche per attrito
+MX_TAPE = 0.3    # gioco tra il retro della matrice e le nervature dietro (la tengono i denti nelle fessure)
 RADIUS = 5.0     # spigoli verticali arrotondati
 INNER_H = 36.0   # altezza interna: la matrice sta al centro
 INNER_D = 46.5   # profondita' interna: matrice davanti, OLED (staffa compresa) e C3 dietro
@@ -90,11 +96,12 @@ W = MX_W + 2 * MX_PIN_GAP + 2 * WALL
 D = INNER_D + 2 * WALL
 HB = FLOOR + INNER_H           # altezza del corpo
 MZ0 = FLOOR + (INNER_H - MX_H) / 2  # quota del bordo inferiore della matrice
-MF = FRONT_LIP + PLEXI_T            # y della faccia dei LED
+MF = 0.0                            # y della faccia dei LED: a filo della faccia davanti della custodia
+SLOT_Y = (MF + MX_D - MX_PCB_T - MX_SLOT_D, MF + MX_D - MX_PCB_T)  # fessura: retro dei LED .. faccia della scheda
 
 # posizioni sul coperchio (x: 0 = centro, y: 0 = davanti)
 # l'OLED sta subito dietro la matrice (la sua staffa scende accanto alla matrice): y = centro del vetro
-_OLED_PCB_Y = MF + MX_D_COPERCHIO + 1.0 + 1.7 + OLED_BOARD[1] / 2   # 1,7 = linguetta + base della staffa
+_OLED_PCB_Y = MF + MX_D_COPERCHIO + 1.0 + 1.7 + OLED_BOARD[1] / 2
 OLED_C = (-40.0, _OLED_PCB_Y - OLED_PCB_SHIFT)
 TOUCH_C = (40.0, OLED_C[1] + OLED_VA_SHIFT)  # allineato all'area visibile dell'OLED
 
@@ -156,31 +163,20 @@ def make_body():
     inner = rrect(W - 2 * WALL, D - 2 * WALL, RADIUS - WALL)
     body = prism(outer, 0, HB) - prism(inner, FLOOR, HB + 1)
 
-    # gradino su cui appoggia la matrice + nervatura dietro che la spinge contro la cornice
+    # finestra della matrice: tutta la parete davanti, aperta fino in cima. La parte sopra la matrice
+    # e' la barra davanti del coperchio (prima era una striscia sottile del corpo)
+    body = body - box(-MX_W / 2 - MX_G, MX_W / 2 + MX_G, -1, WALL + 0.01, MZ0, HB + 1)
+    # incastro: gradino sotto (continua la parete davanti), fermi ai lati, nervatura dietro
     body = body + box(-60, 60, WALL - 0.01, MF + MX_D - 1, FLOOR - 0.01, MZ0)
-    body = body + box(-50, 50, MF + MX_D + 0.2, MF + MX_D + 1.8, FLOOR - 0.01, MZ0 + 3)
-    # due fermi ai lati: la matrice non scivola a destra/sinistra (lasciano liberi i pin)
-    for sx in (-1, 1):
-        x0 = sx * (MX_W / 2 + 0.3)
-        body = body + box(min(x0, x0 + sx * 1.5), max(x0, x0 + sx * 1.5), WALL - 0.01, MF + 4,
-                          FLOOR - 0.01, MZ0 + 6)
-
-    # finestra aperta: la cornice copre LEDGE mm del bordo della matrice, smusso verso l'esterno
-    win = CrossSection.square([MX_W - 2 * LEDGE, MX_H - 2 * LEDGE], center=True)
-    def slab(cs, y0, y1):  # sezione nel piano x-z (centrata sulla matrice) estrusa lungo y
-        return Manifold.extrude(cs, y1 - y0).rotate([-90, 0, 0]).translate([0, y0, MZ0 + MX_H / 2])
-    body = body - slab(win, -1, FRONT_LIP + 0.01)
-    body = body - Manifold.batch_hull([
-        slab(win, WIN_CHAMFER - 0.01, WIN_CHAMFER),
-        slab(win.offset(WIN_CHAMFER + 0.01, JoinType.Miter), -0.02, -0.01),
-    ])
-    # alloggio della matrice nella parete, dalla cornice in dentro, aperto fino in cima:
-    # la matrice si cala dritta dall'alto (davanti nella tasca, dietro la nervatura). Da fuori non si vede
-    g = 0.3
-    body = body - box(-MX_W / 2 - g, MX_W / 2 + g, FRONT_LIP, WALL + 0.01, MZ0 - g, HB + 1)
-    if PLEXI_T > 0:  # tasca per la lastrina, 1 mm piu' grande della matrice per lato
-        body = body - box(-MX_W / 2 - 1, MX_W / 2 + 1, FRONT_LIP, FRONT_LIP + PLEXI_T + 0.2,
-                          MZ0 - 1, MZ0 + MX_H + 1)
+    # dente che entra nella fessura sotto (tra LED e scheda) mentre la matrice scende: non va ne' avanti ne' indietro
+    body = body + box(-TONGUE_X, TONGUE_X, SLOT_Y[0] + TONGUE_G, SLOT_Y[1] - TONGUE_G, MZ0 - 0.01,
+                      MZ0 + MX_SLOT_H - TONGUE_G)
+    yb = MF + MX_D + MX_TAPE
+    body = body + box(-50, 50, yb, yb + 2.0, FLOOR - 0.01, MZ0 + 8)
+    for sx in (-1, 1):  # i fermi stanno davanti ai pin (che sono in fondo, nel piano della scheda)
+        x0 = sx * (MX_W / 2 + MX_G)
+        body = body + box(min(x0, x0 + sx * 2.0), max(x0, x0 + sx * 2.0), WALL - 0.01, MF + 6,
+                          FLOOR - 0.01, MZ0 + 10)
 
     # colonnine delle viti: dietro dal fondo, davanti appese alla parete con smusso a 45 gradi
     for key, (cx, cy) in BOSS_POS.items():
@@ -239,9 +235,17 @@ def make_lid():
         lip = lip - cbox(cx, cy, BOSS + 1.2, BOSS + 1.2, z0 - LIP_H - 1, z0 + 1)
     lid = lid + lip
 
-    # nervatura che preme la matrice dall'alto
-    rib_h = HB - (MZ0 + MX_H) - 0.3
-    lid = lid + box(-55, 55, MF + 3, MF + 5, z0 - rib_h, z0 + 0.01)
+    # barra davanti: chiude la finestra sopra la matrice (a filo della faccia davanti) e la tiene giu';
+    # dietro, piena fino a 2 mm dal retro della matrice. Piu' una nervatura dietro la scheda, in alto
+    mz1 = MZ0 + MX_H
+    gx = MX_W / 2 + MX_G - 0.15
+    lid = lid + box(-gx, gx, 0, WALL + 0.01, mz1, z0 + 0.01)
+    lid = lid + box(-60, 60, WALL - 0.01, MF + MX_D - 2, mz1, z0 + 0.01)
+    # dente che entra nella fessura sopra quando si chiude il coperchio
+    lid = lid + box(-TONGUE_X, TONGUE_X, SLOT_Y[0] + TONGUE_G, SLOT_Y[1] - TONGUE_G, mz1 - MX_SLOT_H + TONGUE_G,
+                    mz1 + 0.01)
+    yb = MF + MX_D + MX_TAPE
+    lid = lid + box(-50, 50, yb, yb + 1.6, mz1 - 5, z0 + 0.01)
 
     # OLED: tasca per il vetro, finestra con smusso, cornice per la scheda
     ox, oy = OLED_C
@@ -259,7 +263,7 @@ def make_lid():
     tx, ty = TOUCH_C
     st = {s["name"]: s for s in staffe_info()}["touch"]
     mw, md = TOUCH_MOD
-    m = CLIP_GAP + POST_T + 0.3
+    m = CLIP_GAP + max(CLIP_T, POST_T) + SPLAY
     lid = lid - cbox(tx, ty, mw + 2 * m, md + 2 * m, z0 - 1, st["front"])
     heart = heart_cs(HEART_W).translate([tx, ty + 0.8])
     lid = lid - prism(heart, z1 - HEART_DEPTH, z1 + 1)
@@ -274,8 +278,8 @@ def make_lid():
     for s in staffe_info():
         for cx, side, cw in s["clips"]:
             e = s["y"] + side * s["size"][1] / 2
-            ya, yb = e - side * (CLIP_LIP + 0.3), e + side * (CLIP_GAP + CLIP_T + 0.3)
-            lid = lid - box(cx - cw / 2 - 0.4, cx + cw / 2 + 0.4, min(ya, yb), max(ya, yb),
+            ya, yb = e - side * (CLIP_LIP + 0.3), e + side * (CLIP_GAP + CLIP_T + SPLAY)
+            lid = lid - box(cx - cw / 2 - 0.8, cx + cw / 2 + 0.8, min(ya, yb), max(ya, yb),
                             z0 - 1, s["front"] + 0.1 + CLIP_LIP_T + 0.2)
 
     # colonnine delle staffe: il foro si ferma 1,2 mm sotto la faccia di sopra (non si vede)
@@ -300,19 +304,19 @@ def staffe_info():
     tw, td = TOUCH_MOD
     touch_front = z0 + LID - TOUCH_SKIN         # piazzola del TTP223 contro la plastica
     side_room = CLIP_GAP + POST_T + 0.5 + 3.0   # dal bordo della scheda al centro della colonnina
-    cx_o = ow / 2 - 2.5                         # linguette dell'OLED agli angoli: al centro ci sono pin e flat
+    cx_o = ow / 2 - 3.0                         # linguette dell'OLED agli angoli: al centro ci sono pin e flat
     tp = tx - tw / 2                            # lato corto con i fori del TTP223 (verso l'OLED)
     return [
         {"name": "oled", "x": ox, "y": py, "size": (ow, od), "front": oled_front,
          "boss_x": (ox - ow / 2 - side_room, ox + ow / 2 + side_room),
-         "clips": [(ox - cx_o, 1, 4.0), (ox + cx_o, 1, 4.0), (ox - cx_o, -1, 4.0), (ox + cx_o, -1, 4.0)],
+         "clips": [(ox - cx_o, 1, 5.0), (ox + cx_o, 1, 5.0), (ox - cx_o, -1, 5.0), (ox + cx_o, -1, 5.0)],
          "posts": [(-1, 6.0), (1, 6.0)],
          "shelf": CLIP_SHELF,
          "notch": [(ox - 7.0, ox + 7.0, py + od / 2 - 4.0, py + od / 2 + 5.0)]},  # pin dell'OLED (in alto)
         {"name": "touch", "x": tx, "y": ty, "size": (tw, td), "front": touch_front,
          "boss_x": (tx - tw / 2 - side_room, tx + tw / 2 + side_room),
          # linguette vicino ai fori: a meta' dei lati lunghi ci sono condensatore e resistenza
-         "clips": [(tp + 3.0, 1, 3.0), (tp + 3.0, -1, 3.0)],
+         "clips": [(tp + 3.0, 1, 4.0), (tp + 3.0, -1, 4.0)],
          "posts": [(1, 5.0, False)],              # fermo senza ripiano: su quel lato c'e' l'integrato
          "shelf": 0.5,
          "notch": [(tp - 1.5, tp + 4.0, ty - 4.8, ty + 4.8)]},  # fori del TTP223
@@ -330,7 +334,7 @@ def make_staffa(s):
     w, d = s["size"]
     cx, cy = s["x"], s["y"]
     x0, x1 = s["boss_x"]
-    half_y = d / 2 + CLIP_GAP + CLIP_T + 0.5
+    half_y = d / 2 + CLIP_GAP + CLIP_T + CLIP_ROOT + 0.3
     base = box(x0, x1, cy - half_y, cy + half_y, zt - STAFFA_T, zt)
     base = base + Manifold.batch_hull([cyl(x0, cy, zt - STAFFA_T, zt, 3.0), cyl(x1, cy, zt - STAFFA_T, zt, 3.0)])
     # finestra al centro (componenti sul retro, fili) e tacche per i pin
@@ -353,7 +357,12 @@ def make_staffa(s):
             box(x - cw / 2, x + cw / 2, min(yl, yi), max(yl, yi), lip_z, lip_z + 0.01),
             box(x - cw / 2, x + cw / 2, min(yi, yo), max(yi, yo), lip_z + CLIP_LIP_T - 0.01, lip_z + CLIP_LIP_T),
         ])
-        parts += [beam, shelf, lip]
+        yr = yo + side * CLIP_ROOT                  # rinforzo alla radice, a 45 gradi, sul lato di fuori
+        root = Manifold.batch_hull([
+            box(x - cw / 2, x + cw / 2, min(yi, yr), max(yi, yr), zt - 0.01, zt),
+            box(x - cw / 2, x + cw / 2, min(yi, yo), max(yi, yo), zt + CLIP_ROOT, zt + CLIP_ROOT + 0.01),
+        ])
+        parts += [beam, shelf, lip, root]
     for post in s["posts"]:
         side, pw = post[0], post[1]
         e = cx + side * w / 2
@@ -373,7 +382,9 @@ def dummies():
     _OLED_FRONT = HB + OLED_GLASS_T - OLED_GLASS_THICK - 0.2
     _OLED_PIN_Y = oy + OLED_PCB_SHIFT + OLED_BOARD[1] / 2 - OLED_PIN_FROM_EDGE
     return {
-        "matrice": box(-MX_W / 2, MX_W / 2, MF, MF + MX_D, MZ0, MZ0 + MX_H),
+        "matrice": box(-MX_W / 2, MX_W / 2, MF, MF + MX_D, MZ0, MZ0 + MX_H)
+                   - box(-MX_W / 2 - 1, MX_W / 2 + 1, SLOT_Y[0], SLOT_Y[1], MZ0 - 1, MZ0 + MX_SLOT_H)
+                   - box(-MX_W / 2 - 1, MX_W / 2 + 1, SLOT_Y[0], SLOT_Y[1], MZ0 + MX_H - MX_SLOT_H, MZ0 + MX_H + 1),
         # vetro 1,26 mm + 0,2 di biadesivo sopra la scheda
         "oled_vetro": cbox(ox, oy, OLED_GLASS[0] - 0.6, OLED_GLASS[1] - 0.6, HB + OLED_GLASS_T - OLED_GLASS_THICK, HB + OLED_GLASS_T),
         "oled_scheda": cbox(ox, oy + OLED_PCB_SHIFT, OLED_BOARD[0], OLED_BOARD[1], _OLED_FRONT - 1.6, _OLED_FRONT),
@@ -388,10 +399,11 @@ def dummies():
         "ttp223_pin_fili": cbox(tx - TOUCH_MOD[0] / 2 + TOUCH_PIN_FROM_EDGE, ty, 3.0, 8.4, HB + LID - TOUCH_SKIN - TOUCH_MOD_T - 25,
                                 HB + LID - TOUCH_SKIN - TOUCH_MOD_T),
         # matrice: pin d'ingresso su un lato corto (5 pin, fili saldati e piegati), controllati sui due lati
-        # (la matrice si puo' montare in tutti e due i versi): pin 7 mm + saldatura e curva del filo 5 mm
+        # (la matrice si puo' montare in tutti e due i versi): pin 7 mm + saldatura e curva del filo 5 mm;
+        # in profondita' scheda 1,6 + pettine 2,5 sopra la scheda
         "matrice_pin": union([box(min(sx * MX_W / 2, sx * (MX_W / 2 + MX_PIN_OUT + 5)),
                                   max(sx * MX_W / 2, sx * (MX_W / 2 + MX_PIN_OUT + 5)),
-                                  MF + MX_D - 5, MF + MX_D, MZ0 + 4, MZ0 + MX_H - 4) for sx in (-1, 1)]),
+                                  MF + MX_D - 4.2, MF + MX_D, MZ0 + 4, MZ0 + MX_H - 4) for sx in (-1, 1)]),
         # C3: due file di pin (passo 15,24 mm) con i pin verso l'ALTO: sotto sporgono solo le saldature,
         # sopra pin + fili saldati per 22 mm
         "c3_pin_sotto": union([box(sx * 7.62 - 1.4, sx * 7.62 + 1.4, D - WALL - 22.0, D - WALL - 1.5,
@@ -416,7 +428,8 @@ def check(body, lid, staffe):
                 print(f"ERRORE: {name} tocca il {pname} ({v:.2f} mm3)")
                 ok = False
     # montaggio: la matrice deve poter scendere dritta dall'alto fino al suo posto senza toccare il corpo
-    sweep = box(-MX_W / 2, MX_W / 2, MF, MF + MX_D, MZ0, HB + 40)
+    sweep = box(-MX_W / 2, MX_W / 2, MF, MF + MX_D, MZ0, HB + 40) \
+        - box(-MX_W / 2 - 1, MX_W / 2 + 1, SLOT_Y[0], SLOT_Y[1], MZ0 - 1, MZ0 + MX_SLOT_H)  # la fessura sotto e' aperta
     v = (sweep ^ body).volume()
     if v > 0.01:
         print(f"ERRORE: la matrice non si riesce a calare nel corpo ({v:.2f} mm3)")
@@ -536,7 +549,7 @@ def main():
         parts = [(to_trimesh(dm["matrice"]), "#c0392b"), (to_trimesh(dm["c3"] + dm["c3_usb"]), "#1f6feb"),
                  (to_trimesh(dm["oled_scheda"] + dm["oled_vetro"]), "#2c3e50"), (to_trimesh(dm["ttp223"]), "#e67e22")]
         b, l = to_trimesh(body), to_trimesh(lid)
-        render([(b, "#ecebe6"), (l, "#8d8d8d"), parts[0]], out / "anteprima_fronte.png", 22, -62, "Montata (matrice in rosso dietro la finestra)")
+        render([(b, "#ecebe6"), (l, "#8d8d8d"), parts[0]], out / "anteprima_fronte.png", 22, -62, "Montata (matrice in rosso, LED a filo della faccia davanti)")
         render([(b, "#ecebe6"), (l, "#8d8d8d")], out / "anteprima_dietro.png", 25, 125, "Da dietro (USB-C)")
         pin = to_trimesh(dm["c3_pin_fili"] + dm["c3_pin_sotto"] + dm["matrice_pin"])
         render([(b, "#ecebe6")] + parts[:2] + [(pin, "#f1c40f")], out / "anteprima_interno.png", 48, -60,

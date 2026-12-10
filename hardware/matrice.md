@@ -1,8 +1,8 @@
 # Friendship matrix: hardware
 
 Una scatolina stampata in 3D con
-- **davanti**: matrice MAX7219 "4 in 1" rossa (32x8 pixel, LED su zoccoli e MAX7219 sotto, 132 x 32 x 13 mm misurata, pin d'ingresso 7 mm su un lato) dietro una **finestra aperta** con cornice smussata
-  (copre 0,8 mm del bordo). Opzionale: lastrina di **plexiglass fumé** 130 x 34 x 2 mm davanti ai LED (`PLEXI_T = 2.0` in `custodia.py`);
+- **davanti**: matrice MAX7219 "4 in 1" rossa (32x8 pixel, LED su zoccoli e MAX7219 sotto, 132 x 32 x 13 mm misurata, pin d'ingresso 7 mm su un lato) con i **LED a filo** della faccia davanti:
+  si cala dall'alto in un incastro (dente nella fessura tra LED e scheda, gradino sotto, fermi ai lati) e la **barra davanti del coperchio** la chiude sopra;
 - **sopra**: l'OLED 0,96" (SSD1306, scheda 26 x 26) con le informazioni
   e un **cuore inciso**: sotto c'è il TTP223 (modulo HW-763 da 14 x 11 x 1 mm), si tocca il cuore.
   Tutti e due entrano **a scatto** in una staffa (ripiani sotto la scheda, linguette con dentino sopra); la staffa poi si avvita
@@ -84,17 +84,18 @@ python3 -m venv .venv && .venv/bin/pip install manifold3d numpy trimesh matplotl
    il retro: ai lati ci sono 14 mm (7 di pin + 7 per saldatura e curva del filo), i connettori Dupont non ci stanno.
    Per la prova sul tavolo invece i Dupont femmina vanno benissimo: si salda solo quando tutto funziona.
 2. **Prova tutto sul tavolo** (firmware caricato, WiFi configurato) prima di chiudere.
-3. **Matrice**: allinea i 4 blocchi LED negli zoccoli e togli la pellicola. (Se usi il plexiglass, mettilo prima nella sua tasca dietro la cornice.)
-   Si **cala dritta dall'alto** con i LED contro la cornice (la tasca nella parete è aperta in cima) finché appoggia sul gradino:
-   sta tra i due fermi laterali, la nervatura dietro le impedisce di uscire dalla tasca e quella del coperchio la tiene giù.
-   Il video `custodia/montaggio.mp4` (generato da `custodia/video.py`) mostra tutto il montaggio.
-   Se balla, un punto di colla a caldo sui lati.
+3. **Matrice**: allinea bene i 4 blocchi LED negli zoccoli (devono stare in un piano: sono a filo della custodia) e togli la pellicola.
+   **Cala la matrice dritta dall'alto** nella finestra: il **dente** sul fondo entra nella fessura tra i blocchi LED e la scheda
+   (sul bordo lungo di sotto) e la matrice si appoggia sul gradino, tra i due fermi laterali. Chiudendo, il dente sotto la barra
+   del coperchio entra nella fessura di sopra: la matrice non va più né avanti né indietro e i LED restano a filo.
+   Se i denti non entrano, controlla in `custodia.py` le misure della fessura `MX_SLOT_D` (3 mm) e `MX_SLOT_H` (2 mm).
+   Il video `custodia/montaggio.mp4` è della versione precedente (con la cornice davanti).
 4. **ESP32-C3**: salda i due pettini con i **pin verso l'alto** (plastica sopra la scheda): sotto sporgono solo le saldature,
    che passano tra i binari della culla. I fili si saldano in cima ai pin (con guaina termorestringente): sopra ci sono 22 mm liberi.
    Metti la scheda nella culla sul fondo, USB-C verso il foro dietro. Prova a infilare il cavo prima di incollarlo.
 5. **OLED**: i 4 pin restano sul retro (verso il basso): salda i fili in cima ai pin, con la guaina; sotto la tacca della staffa ci sono 25 mm liberi.
    Spingi la scheda nella sua staffa, vetro verso l'alto e pin verso la **tacca**, finché le 4 linguette
-   agli angoli scattano sopra il bordo. Poi appoggia il tutto sotto il coperchio (il vetro entra nella sua tasca) e avvita la staffa
+   agli angoli scattano sopra il bordo (le linguette ora sono da 1,6 mm, più lunghe e rinforzate alla base). Poi appoggia il tutto sotto il coperchio (il vetro entra nella sua tasca) e avvita la staffa
    con 2 viti M3 x 6. Niente colla. Se l'incastro è troppo duro o troppo lasco, cambia `CLIP_GAP` o `CLIP_LIP` in `custodia.py`.
 6. **TTP223**: il modulo ha solo 3 fori (GND, I/O, VCC): infila i fili **dalla parte dei componenti** e salda; sul lato della piazzola
    le saldature restano in un incavo del coperchio (tagliale corte). Sotto la tacca ci sono 25 mm liberi per i fili.
