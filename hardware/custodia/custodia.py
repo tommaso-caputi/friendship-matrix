@@ -58,15 +58,22 @@ HEART_W, HEART_DEPTH = 15.0, 0.5
 # staffe a incastro: la scheda entra a scatto tra un ripiano (sotto) e un dentino (sopra),
 # poi la staffa si avvita a due colonnine del coperchio e preme il componente contro il coperchio
 STAFFA_T = 3.0        # spessore della base (era 2,5)
-CLIP_H = 7.0          # dalla base al retro della scheda: e' anche la lunghezza che flette (era 5: piu' lunga = flette
-                      # di piu' senza rompersi)
-CLIP_T = 1.6          # spessore della linguetta che flette (era 1,0: una si e' rotta)
-CLIP_ROOT = 1.5       # rinforzo a 45 gradi alla radice della linguetta, dove si rompe
+CLIP_H = 8.5          # dalla base al retro della scheda: e' anche la lunghezza che flette (era 5). Piu' lunga =
+                      # si piega di piu' senza rompersi: e' la misura che conta di piu' (vedi snap_report)
+CLIP_T = 1.2          # spessore della linguetta (era 1,0 e si e' rotta: troppo corta, non troppo sottile.
+                      # Piu' spessa = piu' rigida = si rompe prima: 1,2 e' un compromesso con la robustezza)
+CLIP_ROOT = 1.0       # rinforzo a 45 gradi alla radice della linguetta, dove si rompe
 CLIP_GAP = 0.15       # gioco tra scheda e linguetta
-CLIP_LIP = 0.5        # quanto il dentino copre il bordo della scheda
+CLIP_LIP = 0.4        # quanto il dentino copre il bordo della scheda
 CLIP_LIP_T = 0.6      # spessore del dentino
 CLIP_SHELF = 0.8      # quanto il ripiano entra sotto la scheda
 POST_T = 2.0          # fermi laterali (non flettono)
+# materiale delle staffe, per il calcolo delle linguette (vedi snap_report)
+MATERIALE = "PLA"
+# modulo elastico (MPa) e deformazione ammessa della linguetta. Stampata in piedi, la linguetta si piega tra uno strato
+# e l'altro: la deformazione ammessa e' piu' bassa di quella del materiale pieno (per questo si e' rotta la prima)
+MATERIALI = {"PLA": (3000.0, 0.010), "PETG": (1800.0, 0.020)}
+ATTRITO = 0.3         # coefficiente d'attrito plastica su scheda
 SPLAY = 1.2           # spazio nel coperchio oltre le linguette: con la scheda dentro si allargano
 SCREW_SMALL = 2.5     # colonnine delle staffe: foro per M3 autofilettante (vite M3 x 6)
 
@@ -178,16 +185,28 @@ def make_body():
         body = body + box(min(x0, x0 + sx * 2.0), max(x0, x0 + sx * 2.0), WALL - 0.01, MF + 6,
                           FLOOR - 0.01, MZ0 + 10)
 
-    # colonnine delle viti: dietro dal fondo, davanti appese alla parete con smusso a 45 gradi
+    # colonnine delle viti: dietro dal fondo, davanti appese alla parete con smusso a 45 gradi.
+    # Entrano di 0,5 mm nelle due pareti dell'angolo: se le facce coincidessero con le pareti (che li' sono
+    # arrotondate) verrebbero triangoli sottilissimi e il file STEP sarebbe difettoso
     for key, (cx, cy) in BOSS_POS.items():
+        sx = 1 if cx > 0 else -1
+        sy = 1 if key[0] == "b" else -1
+        def cboss(z0, z1, y_in=None):
+            x0, x1 = sorted((cx - sx * BOSS / 2, cx + sx * (BOSS / 2 + 0.5)))
+            y0, y1 = sorted((cy - sy * BOSS / 2, cy + sy * (BOSS / 2 + 0.5)))
+            return box(x0, x1, y0, y1, z0, z1)
         if key[0] == "b":
-            col = cbox(cx, cy, BOSS, BOSS, FLOOR - 0.01, HB)
+            col = cboss(FLOOR - 0.01, HB)
         else:
-            top = cbox(cx, cy, BOSS, BOSS, HB - 9, HB)
-            sx = 1 if cx > 0 else -1
-            corner = cbox(cx + sx * (BOSS / 2 - 0.05), WALL + 0.05, 0.1, 0.1, HB - 9 - 1.5 * BOSS, HB - 9)
-            col = Manifold.batch_hull([top, corner]) + top
-        body = body + col - cyl(cx, cy, HB - 10, HB + 1, SCREW_PILOT / 2)
+            top = cboss(HB - 9, HB)
+            # sotto, rampa a 45 gradi appoggiata alla parete davanti per tutta la larghezza della colonnina
+            x0, x1 = sorted((cx - sx * BOSS / 2, cx + sx * (BOSS / 2 + 0.5)))
+            strip = box(x0, x1, WALL - 0.5, WALL, HB - 9 - BOSS, HB - 9)
+            col = Manifold.batch_hull([top, strip])
+        # foro della vite: in quelle davanti si ferma dentro la parte piena (piu' sotto bucherebbe lo smusso);
+        # 8,5 mm bastano per le M3 x 10 (ne entrano 7,6)
+        depth = 10 if key[0] == "b" else 8.5
+        body = body + col - cyl(cx, cy, HB - depth, HB + 1, SCREW_PILOT / 2)
 
     # culla dell'ESP32-C3, con la USB-C contro la parete di dietro
     y1 = D - WALL
@@ -413,6 +432,101 @@ def dummies():
     }
 
 
+# ---------------------------------------------------------------- calcolo delle linguette a scatto
+def snap_report(verbose=True):
+    """Linguetta = trave a sbalzo a sezione costante (formule classiche degli snap-fit):
+    deformazione  eps = 1,5 * t * y / L^2      (y = quanto deve piegarsi per far passare la scheda = CLIP_LIP)
+    forza in punta P = b * t^2 * E * eps / (6 L)
+    forza per far entrare la scheda W = P * (mu + tan a) / (1 - mu * tan a), a = inclinazione della rampa del dentino.
+    L e' la parte che flette davvero: dalla cima del rinforzo alla meta' del dentino. Ritorna False se una linguetta
+    supera la deformazione ammessa per MATERIALE."""
+    E, eps_max = MATERIALI[MATERIALE]
+    ok = True
+    ta = CLIP_LIP / CLIP_LIP_T  # rampa: si sposta di CLIP_LIP mentre la scheda scende di CLIP_LIP_T
+    if verbose:
+        print(f"Linguette ({MATERIALE}, deformazione ammessa {eps_max * 100:.1f}%):")
+    for s in staffe_info():
+        back, zt = staffa_levels(s)
+        L = (s["front"] + 0.1 + CLIP_LIP_T / 2) - (zt + CLIP_ROOT)
+        eps = 1.5 * CLIP_T * CLIP_LIP / L ** 2
+        for b in sorted({c[2] for c in s["clips"]}):
+            P = b * CLIP_T ** 2 * E * eps / (6 * L)
+            Wn = P * (ATTRITO + ta) / (1 - ATTRITO * ta)
+            n = len(s["clips"])
+            tot = Wn * n
+            bad = eps > eps_max
+            ok &= not bad
+            if verbose:
+                print(f"  {s['name']:5s}: L {L:4.1f} mm, t {CLIP_T} mm, largh. {b} mm -> deformazione {eps * 100:.2f}%"
+                      f"{'  <-- TROPPO: si rompe' if bad else ''}, forza per inserire la scheda ~{tot:.0f} N"
+                      f" ({tot / 9.81:.1f} kg) con {n} linguette")
+    return ok
+
+
+def assembly_check(body, lid, staffe_m):
+    """Simula i movimenti del montaggio, nell'ordine della guida, e controlla che niente urti."""
+    dm = dummies()
+    ok = True
+    comp = {"oled": dm["oled_scheda"] + dm["oled_vetro"] + dm["oled_saldature"],
+            "touch": dm["ttp223"] + dm["ttp223_saldature"]}
+    c3 = dm["c3"] + dm["c3_usb"]
+    # la C3 si monta inclinata: la USB-C entra nel foro, poi si abbassa il davanti oltre i fermi della culla.
+    # Qui al contrario, dalla posizione finale: alza il davanti di 8 gradi (perno sul bordo di sotto, dietro),
+    # tira fuori la USB in avanti, poi su
+    pz = FLOOR + C3_LIFT
+    def c3_pose(ang, dy, dz):  # dy -0,25: prima la scheda va avanti nel gioco della culla, poi si inclina
+        return c3.translate([0, -(D - WALL), -pz]).rotate([-ang, 0, 0]).translate([0, D - WALL - 0.25 + dy, pz + dz])
+    c3_poses = [c3_pose(a, 0, 0) for a in np.linspace(0, 8, 17)] + \
+               [c3_pose(8, -dy, 0) for dy in np.linspace(0.5, C3_USB_OUT + 0.5, 6)] + \
+               [c3_pose(8, -C3_USB_OUT - 0.5, dz) for dz in np.linspace(0.5, 30, 60)]
+    steps = [("ESP32-C3 nella culla (inclinata)", c3_poses, body)]
+    def lift(m, dz_max):
+        return [m.translate([0, 0, dz]) for dz in np.arange(0.5, abs(dz_max) + 0.01, 0.5) * np.sign(dz_max)]
+    for s, m in zip(staffe_info(), staffe_m):  # staffa con il componente dentro, avvicinata da sotto al coperchio
+        steps.append((f"staffa {s['name']} sotto il coperchio", lift(m + comp[s["name"]], -30), lid))
+    # coperchio con staffe e componenti che scende sul corpo con matrice e C3 gia' montate
+    moving = union([lid] + list(staffe_m) + list(comp.values()))
+    static = union([body, dm["matrice"], c3])
+    steps.append(("coperchio che si chiude", lift(moving, 30), static))
+    for name, poses, st in steps:
+        hit = next(((i, v) for i, mv in enumerate(poses) if (v := (mv ^ st).volume()) > 0.01), None)
+        if hit:
+            print(f"ERRORE montaggio: {name}: urta al passo {hit[0] + 1} di {len(poses)} ({hit[1]:.2f} mm3)")
+            ok = False
+        else:
+            print(f"Montaggio ok: {name}")
+    return ok
+
+
+# ---------------------------------------------------------------- provini da stampare prima
+def make_provini():
+    """Pezzetti da stampare in pochi minuti prima della custodia:
+    - 3 provini del dente della matrice (gioco 0,2 / 0,3 / 0,4 mm, 1 / 2 / 3 tacche sul fianco): si infila il bordo
+      di sotto della matrice e si sceglie il gioco giusto (TONGUE_G). Stesso profilo del corpo: gradino, dente, nervatura;
+    - la linguetta dell'OLED con il suo pezzo di base, per provare lo scatto sul bordo della scheda vera."""
+    parts = []
+    yb = MF + MX_D + MX_TAPE
+    for i, g in enumerate((0.2, 0.3, 0.4)):
+        x0 = i * 20.0
+        p = box(x0, x0 + 15, 0, yb + 2.0, 0, 2.0)                                  # base
+        p = p + box(x0, x0 + 15, 0, MF + MX_D - 1, 2.0 - 0.01, 3.0)                # gradino (alto 1 mm)
+        p = p + box(x0, x0 + 15, SLOT_Y[0] + g, SLOT_Y[1] - g, 3.0 - 0.01, 3.0 + MX_SLOT_H - g)  # dente
+        p = p + box(x0, x0 + 15, yb, yb + 2.0, 2.0 - 0.01, 3.0 + 6)                # nervatura dietro
+        for k in range(i + 1):                                                     # tacche: 1, 2, 3
+            p = p - box(x0 + 2 + k * 2.5, x0 + 3.2 + k * 2.5, -1, 1.0, 1.0, 3.5)
+        parts.append(p)
+    s = {s_["name"]: s_ for s_ in staffe_info()}["oled"]
+    m = make_staffa(s)
+    zt = staffa_levels(s)[1]
+    # solo l'angolo con una linguetta e il ripiano del fermo: ritaglio della staffa vera
+    x, side, cw = s["clips"][0]
+    e = s["y"] + side * s["size"][1] / 2
+    cut = box(x - cw / 2 - 3, x + cw / 2 + 3, min(e - 6, e + 6), max(e - 6, e + 6), zt - STAFFA_T - 1, s["front"] + 5)
+    clip = (m ^ cut).translate([-x, -e, -(zt - STAFFA_T)]).translate([75, 8, 0])
+    parts.append(clip)
+    return union(parts)
+
+
 def check(body, lid, staffe):
     ok = True
     pairs = [("corpo", body, "coperchio", lid), ("staffe", staffe, "coperchio", lid), ("staffe", staffe, "corpo", body)]
@@ -532,17 +646,23 @@ def main():
     staffe = union(staffe_m)
     print(f"Misure esterne: {W:.1f} x {D:.1f} x {HB + LID:.1f} mm (largo x profondo x alto)")
     ok = check(body, lid, staffe)
+    ok &= snap_report()
+    if "--veloce" not in sys.argv:
+        ok &= assembly_check(body, lid, staffe_m)
+    to_trimesh(make_provini()).export(out / "provini.stl")
 
     lid_print = lid.rotate([180, 0, 0]).translate([0, D, HB + LID])  # faccia in su -> sul piatto
     to_trimesh(body).export(out / "corpo.stl")
     to_trimesh(lid_print).export(out / "coperchio.stl")
     # staffe: piedini in su, barretta sul piatto, una accanto all'altra
     flat = []
-    for i, (s, m) in enumerate(zip(staffe_info(), staffe_m)):
+    # (staffe ricostruite: riusare quelle passate per assembly_check fa andare in crash manifold3d 3.3.2)
+    for i, s in enumerate(staffe_info()):
+        m = make_staffa(s)
         zt = staffa_levels(s)[1]
         flat.append(m.translate([-s["x"], -s["y"] + i * 45, -(zt - STAFFA_T)]))
     to_trimesh(union(flat)).export(out / "staffe.stl")
-    print("Scritti corpo.stl, coperchio.stl e staffe.stl")
+    print("Scritti corpo.stl, coperchio.stl, staffe.stl e provini.stl")
 
     if "--no-png" not in sys.argv:
         dm = dummies()

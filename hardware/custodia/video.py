@@ -1,5 +1,6 @@
 """
-Video del montaggio della friendship matrix (pezzi veri presi da custodia.py + componenti semplificati).
+Video del montaggio della friendship matrix: pezzi veri presi da custodia.py, matrice, OLED e touch dai modelli di
+../componenti/componenti.py, ESP32-C3 semplificata. Segue l'ordine della guida (hardware/matrice.md).
 
 Uso (stesso ambiente di custodia.py, piu' pyvista e imageio-ffmpeg):
   .venv/bin/pip install pyvista imageio imageio-ffmpeg
@@ -15,6 +16,9 @@ import numpy as np
 import pyvista as pv
 
 import custodia as c
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "componenti"))
+import componenti as comp  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
 FPS = 30
@@ -44,35 +48,18 @@ def seg(t, t0, t1):
 
 
 # ---------------------------------------------------------------- componenti semplificati
+HEART = [".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"]
+
+
 def matrice():
-    x0, y0, z0 = -c.MX_W / 2, c.MF, c.MZ0
-    blk = c.MX_W / 4
-    bodies, dots_off, dots_on, sockets = [], [], [], []
-    heart = [".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"]
-    for b in range(4):
-        bx0 = x0 + b * blk + 0.3
-        bodies.append(c.box(bx0, bx0 + blk - 0.6, y0 + 0.4, y0 + 7.5, z0, z0 + c.MX_H))
-        cx = bx0 + (blk - 0.6) / 2
-        for r in range(8):
-            for col in range(8):
-                x = cx - 14 + col * 4
-                z = z0 + c.MX_H / 2 + 14 - r * 4
-                dot = c.cyl(0, 0, 0, 0.6, 1.5).rotate([90, 0, 0]).translate([x, y0 + 0.5, z])
-                (dots_on if heart[r][col] == "#" else dots_off).append(dot)
-        for zz in (z0 + 2, z0 + c.MX_H - 4.5):  # zoccoli neri
-            sockets.append(c.box(bx0 + 3, bx0 + blk - 3.6, y0 + 7.5, y0 + 10.4, zz, zz + 2.5))
-    pcb = c.box(x0, -x0, y0 + 10.4, y0 + 12.0, z0, z0 + c.MX_H)
-    pins = [c.box(c.MX_W / 2 - 1, c.MX_W / 2 + c.MX_PIN_OUT, y0 + 11.0, y0 + 11.64,
-                  z0 + c.MX_H / 2 + k * 2.54 - 0.32, z0 + c.MX_H / 2 + k * 2.54 + 0.32) for k in range(-2, 3)]
-    header = c.box(c.MX_W / 2 - 2.5, c.MX_W / 2, y0 + 12.0, y0 + 13.0, z0 + c.MX_H / 2 - 6.5, z0 + c.MX_H / 2 + 6.5)
-    return {
-        "blocchi": (pv_mesh(c.union(bodies)), "#efece4"),
-        "led_spenti": (pv_mesh(c.union(dots_off)), "#d8d4cb"),
-        "led_cuore": (pv_mesh(c.union(dots_on)), "#d8d4cb"),
-        "zoccoli": (pv_mesh(c.union(sockets) + header), "#202020"),
-        "pcb": (pv_mesh(pcb), "#1f5fae"),
-        "pin": (pv_mesh(c.union(pins)), "#d4af37"),
-    }
+    """Modello di componenti.py girato in posizione: LED verso -y a filo della faccia davanti, righe verso l'alto."""
+    parts = comp.matrice(accesi=lambda b, col, row: HEART[row][col] == "#")
+    colors = {"led": "#d8d4cb", "led_acceso": "#d8d4cb"}  # spenti: si accendono alla fine
+    out = {}
+    for k, (m, col) in parts.items():
+        m = m.rotate([90, 0, 0]).translate([0, c.MF, c.MZ0 + c.MX_H / 2])
+        out[k] = (pv_mesh(m), colors.get(k, col))
+    return out
 
 
 def esp32c3():
@@ -99,21 +86,14 @@ def esp32c3():
 
 
 def oled_touch():
-    dm = c.dummies()
+    """OLED e TTP223 di componenti.py nella loro posizione finale sotto il coperchio."""
     ox, oy = c.OLED_C
-    front = c.HB + c.OLED_GLASS_T - c.OLED_GLASS_THICK - 0.2
-    pin_y = oy + c.OLED_PCB_SHIFT + c.OLED_BOARD[1] / 2 - c.OLED_PIN_FROM_EDGE
-    pins = [c.box(ox + k * 2.54 - 0.32, ox + k * 2.54 + 0.32, pin_y - 0.32, pin_y + 0.32, front - 1.6 - 8, front - 1.6)
-            for k in (-1.5, -0.5, 0.5, 1.5)]
+    oled_front = c.HB + c.OLED_GLASS_T - c.OLED_GLASS_THICK - 0.2
     tx, ty = c.TOUCH_C
-    tz = c.HB + c.LID - c.TOUCH_SKIN - c.TOUCH_MOD_T
-    tpins = [c.box(tx - c.TOUCH_MOD[0] / 2 + c.TOUCH_PIN_FROM_EDGE - 0.32, tx - c.TOUCH_MOD[0] / 2 + c.TOUCH_PIN_FROM_EDGE + 0.32,
-                   ty + k * 2.54 - 0.32, ty + k * 2.54 + 0.32, tz - 8, tz) for k in (-1, 0, 1)]
-    return {
-        "oled": {"pcb": (pv_mesh(dm["oled_scheda"]), "#1f5fae"), "vetro": (pv_mesh(dm["oled_vetro"]), "#0c0c10"),
-                 "pin": (pv_mesh(c.union(pins)), "#d4af37")},
-        "touch": {"pcb": (pv_mesh(dm["ttp223"]), "#b8322a"), "pin": (pv_mesh(c.union(tpins)), "#d4af37")},
-    }
+    place = {"oled": (comp.oled(), (ox, oy + c.OLED_PCB_SHIFT, oled_front)),
+             "touch": (comp.touch(), (tx, ty, c.HB + c.LID - c.TOUCH_SKIN))}
+    return {g: {k: (pv_mesh(m.translate(list(t))), col) for k, (m, col) in parts.items()}
+            for g, (parts, t) in place.items()}
 
 
 def viti_coperchio():
@@ -168,38 +148,44 @@ def build():
 # ---------------------------------------------------------------- tempi (secondi)
 T = {
     "intro": (0.0, 2.0),
-    "matrice": (2.0, 5.0),
-    "c3": (5.2, 7.6),
-    "cam_sotto": (7.6, 10.0),
-    "oled_touch": (10.0, 12.2),
-    "staffe": (12.2, 14.4),
-    "viti_staffe": (14.4, 16.0),
-    "cam_sopra": (16.0, 18.0),
-    "coperchio": (18.0, 20.5),
-    "viti": (20.5, 22.3),
-    "accesa": (23.0, 23.6),
-    "fine": 30.0,
+    "matrice": (2.0, 5.5),
+    "c3_giu": (5.8, 7.6),      # la C3 scende inclinata, avanti
+    "c3_dietro": (7.6, 8.4),   # va indietro: la USB-C entra nel foro
+    "c3_piatta": (8.4, 9.2),   # si abbassa il davanti oltre i fermi
+    "cam_sotto": (9.2, 11.4),
+    "staffe": (11.4, 12.6),    # le staffe arrivano sotto il coperchio, lontane
+    "snap": (12.6, 14.6),      # OLED e touch entrano a scatto nelle staffe
+    "su": (14.6, 16.4),        # staffa + componente contro il coperchio
+    "viti_staffe": (16.4, 18.0),
+    "cam_sopra": (18.0, 20.0),
+    "coperchio": (20.0, 22.6),
+    "viti": (22.6, 24.4),
+    "accesa": (25.0, 25.6),
+    "fine": 32.0,
 }
-LID_UP = 105.0  # quota del coperchio durante il montaggio delle staffe
+LID_UP = 170.0   # quota del coperchio durante il montaggio delle staffe
+STAFFA_GIU = 55  # quanto stanno sotto il coperchio le staffe mentre ci entrano OLED e touch
+SNAP_DA = 30     # da quanto sopra la staffa parte il componente
 
 CAPTIONS = [
     (0.0, "Friendship matrix - montaggio"),
-    (2.0, "1. La matrice si cala dall'alto: LED contro la cornice, appoggiata sul gradino"),
-    (5.2, "2. L'ESP32-C3 entra nella culla dietro, con la USB-C nel foro"),
-    (7.6, "3. Il coperchio, visto da sotto"),
-    (10.0, "4. OLED e sensore touch nelle loro sedi"),
-    (12.2, "5. Le staffe li fermano a scatto"),
-    (14.4, "6. Staffe avvitate al coperchio (viti M3 x 6)"),
-    (18.0, "7. Il coperchio chiude la matrice: niente viti ne' colla sulla matrice"),
-    (20.5, "8. Quattro viti M3 svasate"),
-    (23.0, "Fatto!"),
+    (2.0, "1. La matrice si cala dall'alto: il dente entra nella fessura tra LED e scheda, LED a filo"),
+    (5.8, "2. L'ESP32-C3 entra inclinata: prima la USB-C nel foro..."),
+    (8.4, "   ...poi si abbassa il davanti oltre i fermi della culla"),
+    (9.2, "3. Il coperchio, visto da sotto"),
+    (11.4, "4. OLED e touch entrano a scatto nelle loro staffe"),
+    (14.6, "5. Staffa e componente contro il coperchio: vetro nella sua tasca, piazzola sotto il cuore"),
+    (16.4, "6. Due viti M3 x 6 per staffa"),
+    (20.0, "7. Il coperchio si chiude: la sua barra e il secondo dente fermano la matrice sopra"),
+    (22.6, "8. Quattro viti M3 svasate"),
+    (25.0, "Fatto!"),
 ]
 
 
 def camera(t):
     """Azimut, elevazione, distanza e punto guardato in funzione del tempo."""
     center_box = np.array([0.0, c.D / 2, c.HB / 2])
-    center_lid = np.array([0.0, c.D / 2, c.HB + LID_UP - 4])
+    center_lid = np.array([0.0, c.D / 2, c.HB + LID_UP - 22])
     az, el, dist, fp = -62.0, 28.0, 330.0, center_box.copy()
     az += 14 * seg(t, 0, T["cam_sotto"][0])                      # piccola rotazione iniziale
     k = seg(t, *T["cam_sotto"]) - seg(t, *T["cam_sopra"])        # 0 sopra, 1 sotto
@@ -207,6 +193,16 @@ def camera(t):
     az = az + 10 * k
     dist = dist - 60 * k
     fp = fp + (center_lid - fp) * k
+    # mentre entra la C3 la camera sale per guardare dentro la scatola, oltre la matrice
+    k3 = seg(t, T["c3_giu"][0] - 0.6, T["c3_giu"][0] + 0.4) - seg(t, T["c3_piatta"][1], T["c3_piatta"][1] + 1.0)
+    el = el + (64 - el) * k3
+    dist = dist - 45 * k3
+    fp = fp + np.array([0, 10, -4]) * k3
+    # mentre OLED e touch entrano nelle staffe la camera scende quasi di lato (da sotto la base delle staffe li nasconde)
+    k2 = seg(t, *T["staffe"]) - seg(t, *T["su"])
+    el = el + (-20 - el) * k2
+    dist = dist + 20 * k2
+    fp = fp + np.array([0, 0, -STAFFA_GIU / 2]) * k2
     # giro finale intorno alla custodia
     g = seg(t, T["viti"][1], T["fine"] - 0.5)
     az = az - 300 * g
@@ -228,29 +224,41 @@ def pose(actors, t):
     staffe = ["staffa_oled", "staffa_touch"]
 
     mv(mx, 90 * (1 - seg(t, *T["matrice"])))
-    mv(c3, 90 * (1 - seg(t, *T["c3"])))
+    # C3: inclinata di 8 gradi (davanti in alto, perno sul bordo di sotto dietro), avanti di 2,5 mm, poi giu',
+    # indietro nel foro e infine piatta: lo stesso percorso controllato da custodia.assembly_check
+    pivot = (0.0, c.D - c.WALL - 0.25, c.FLOOR + c.C3_LIFT)
+    ang = -8.0 * (1 - seg(t, *T["c3_piatta"]))
+    dy = -0.25 - (c.C3_USB_OUT + 0.5) * (1 - seg(t, *T["c3_dietro"]))
+    dz = 70 * (1 - seg(t, *T["c3_giu"]))
+    for k in c3:
+        actors[k].SetOrigin(*pivot)
+        actors[k].SetOrientation(ang, 0, 0)
+        actors[k].SetPosition(0, dy + 0.25, dz)
     # coperchio: arriva dall'alto, resta sollevato durante il montaggio delle staffe, poi scende
-    come = seg(t, T["c3"][1], T["cam_sotto"][1])
+    come = seg(t, T["c3_piatta"][1], T["cam_sotto"][1])
     lid_z = (LID_UP + 150 * (1 - come)) * (1 - seg(t, *T["coperchio"]))
     mv(["coperchio"], lid_z)
-    mv(oled + touch, lid_z - 45 * (1 - seg(t, *T["oled_touch"])))
-    mv(staffe, lid_z - 45 * (1 - seg(t, *T["staffe"])))
+    st_z = lid_z - STAFFA_GIU * (1 - seg(t, *T["su"])) - 40 * (1 - seg(t, *T["staffe"]))
+    mv(staffe, st_z)
+    mv(oled + touch, st_z + SNAP_DA * (1 - seg(t, *T["snap"])))
     mv(["viti_staffe"], lid_z - 35 * (1 - seg(t, *T["viti_staffe"])))
     mv(["viti_coperchio"], 60 * (1 - seg(t, *T["viti"])) + (0 if t > T["coperchio"][0] else 400))
 
     for k in mx:
         actors[k].SetVisibility(t > T["matrice"][0] - 0.01)
     for k in c3:
-        actors[k].SetVisibility(t > T["c3"][0] - 0.01)
+        actors[k].SetVisibility(t > T["c3_giu"][0] - 0.01)
     actors["viti_staffe"].SetVisibility(t > T["viti_staffe"][0] - 0.01)
     actors["viti_coperchio"].SetVisibility(t > T["viti"][0] - 0.01)
-    actors["coperchio"].SetVisibility(t > T["c3"][1])
-    for k in oled + touch + staffe:
-        actors[k].SetVisibility(t > T["oled_touch"][0] - 0.01 if not k.startswith("staffa") else t > T["staffe"][0] - 0.01)
+    actors["coperchio"].SetVisibility(t > T["c3_piatta"][1])
+    for k in staffe:
+        actors[k].SetVisibility(t > T["staffe"][0] - 0.01)
+    for k in oled + touch:
+        actors[k].SetVisibility(t > T["snap"][0] - 0.01)
 
     # accensione: il cuore diventa rosso e brilla
     on = seg(t, *T["accesa"])
-    prop = actors["mx_led_cuore"].GetProperty()
+    prop = actors["mx_led_acceso"].GetProperty()
     col = np.array([0.85, 0.83, 0.80]) * (1 - on) + np.array([1.0, 0.12, 0.08]) * on
     prop.SetColor(*col)
     prop.SetAmbient(0.1 + 0.9 * on)
@@ -268,7 +276,7 @@ def caption(t):
 def main():
     p, actors = build()
     prova = "--prova" in sys.argv
-    times = [1.0, 3.5, 6.5, 9.0, 11.0, 13.5, 15.5, 19.0, 21.5, 25.0] if prova else \
+    times = [1.0, 4.0, 7.0, 8.2, 9.0, 12.0, 13.6, 15.5, 17.5, 21.0, 23.5, 27.0] if prova else \
         [i / FPS for i in range(int(T["fine"] * FPS))]
     if not prova:
         p.open_movie(str(OUT / "montaggio.mp4"), framerate=FPS, quality=8)
@@ -278,10 +286,12 @@ def main():
         pos, fp = camera(t)
         p.camera.position, p.camera.focal_point, p.camera.up = tuple(pos), tuple(fp), (0, 0, 1)
         p.camera.view_angle = 30
+        p.renderer.ResetCameraClippingRange()  # se no taglia gli oggetti vicini dopo che la camera si e' mossa
         txt = caption(t)
         if txt != last:
             p.add_text(txt, position="upper_left", font_size=17, color="#2b2b2b", name="cap")
             last = txt
+        p.render()
         if prova:
             p.screenshot(str(OUT / f"_prova_{i:02d}.png"))
         else:

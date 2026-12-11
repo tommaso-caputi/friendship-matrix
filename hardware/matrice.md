@@ -61,12 +61,22 @@ In giallo nelle anteprime: lo spazio lasciato per i pin e i fili saldati.
 |---|---|---|
 | `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero (la finestra è aperta). La cornice sopra la finestra è un ponte di 130 mm: con 2-3 perimetri si stampa senza supporti; se cede, attiva i supporti solo lì. |
 | `coperchio.stl` | già girato (faccia superiore sul piatto), **senza supporti** | colore libero. La faccia sul piatto è quella che si vede: su piatto liscio/testurizzato viene pulita. |
+| `provini.stl` | piatto, **senza supporti** | **da stampare per primo** (pochi minuti): 3 denti della matrice con gioco 0,2 / 0,3 / 0,4 mm (1 / 2 / 3 tacche) e una linguetta dell'OLED. Infila il bordo di sotto della matrice nei denti e scegli il gioco che entra senza ballare (`TONGUE_G`); prova lo scatto della linguetta sul bordo dell'OLED. |
 | `staffe.stl` | base sul piatto, linguette in su, **senza supporti** | le due staffe (OLED e touch). Meglio **PETG** se ce l'hai (le linguette flettono meglio), va bene anche il PLA. Stampale per prime: in 20 minuti provi l'incastro con i componenti veri. |
 
 Impostazioni: layer 0,2 mm, 3 perimetri, riempimento 15–20 %. 
 Viteria: **4 viti M3 x 8–10 mm a testa svasata** per il coperchio + **4 viti M3 x 6 a testa bombata/cilindrica** per le staffe
 (autofilettanti per plastica, o normali M3: il foro da 2,5 mm si filetta da solo; non usare viti più lunghe di 6 mm nelle staffe, buchierebbero il coperchio).
 Opzionale: 4 gommini adesivi da 8 mm sotto (ci sono gli incavi).
+
+**Controlli automatici** (ogni volta che rigeneri): oltre a controllare che pezzi e componenti non si tocchino, lo script
+- **calcola le linguette a scatto** (trave a sbalzo: deformazione, forza per inserire la scheda) e segnala quelle che si
+  romperebbero con il materiale scelto (`MATERIALE = "PLA"` o `"PETG"`). La linguetta da 1 mm che si è rotta era all'1,7%,
+  quasi il doppio di quanto regge il PLA stampato in piedi (~1%): conta soprattutto la lunghezza, non lo spessore;
+- **simula il montaggio** nell'ordine della guida: C3 inclinata nella culla, matrice dall'alto, staffe sotto il coperchio,
+  coperchio che si chiude (con i denti che entrano nella fessura della matrice), e segnala dove qualcosa urta.
+
+![provini](custodia/anteprima_provini.png)
 
 **Consiglio**: quando arrivano i pezzi, misura e controlla in cima a `custodia.py` le righe segnate `<-- MISURA`
 (spessore della matrice `MX_D`, vetro dell'OLED, scheda dell'OLED `OLED_BOARD`, modulo TTP223 `TOUCH_MOD`, dimensioni del C3), rigenera e stampa prima il **coperchio** (meno di un'ora):
@@ -77,6 +87,27 @@ cd hardware/custodia
 python3 -m venv .venv && .venv/bin/pip install manifold3d numpy trimesh matplotlib
 .venv/bin/python custodia.py     # controlla anche che i componenti non tocchino la plastica
 ```
+
+## Modelli 3D dei componenti
+
+In `componenti/` ci sono i modelli di **OLED**, **TTP223** e **matrice** (`oled.stl`, `touch.stl`, `matrice.stl`) e tutti e tre
+a colori in `componenti.glb` (si apre con Quick Look sul Mac, o in Blender/PrusaSlicer). Li genera `componenti/componenti.py`
+con le **stesse misure** di `custodia.py`: se cambi una misura lì, rigenera anche questi. Origine al centro, faccia utile
+(vetro, piazzola, LED) verso l'alto. Nella matrice ci sono gli strati misurati: blocchi LED, fessura da 3 mm con zoccoli e
+MAX7219, scheda da 1,6 e pettine d'ingresso a 90 gradi. Dettagli minori (componenti SMD, flat dell'OLED) sono indicativi.
+
+![matrice](componenti/anteprima_matrice.png)
+![oled](componenti/anteprima_oled.png)
+![touch](componenti/anteprima_touch.png)
+
+## File STEP (per i programmi CAD)
+
+In `step/` ci sono i file **STEP** da aprire in SolidWorks, Fusion, FreeCAD, Onshape...: `montaggio.step` (tutto montato,
+con nomi e colori), i pezzi da stampare in posizione di montaggio (`corpo`, `coperchio`, `staffa_oled`, `staffa_touch`),
+`provini.step` e i componenti da soli (`matrice`, `oled`, `touch`). Li genera `step/esporta_step.py` partendo dagli stessi
+pezzi degli STL: le facce piane sono facce vere, le superfici curve (fori, angoli arrotondati) restano a faccette. Vanno bene
+per misurare, controllare interferenze e incastri, non per modificare i pezzi come feature: le modifiche si fanno in
+`custodia.py`. Servono `cadquery-ocp` oltre alle librerie di `custodia.py`.
 
 ## Montaggio
 
@@ -89,13 +120,13 @@ python3 -m venv .venv && .venv/bin/pip install manifold3d numpy trimesh matplotl
    (sul bordo lungo di sotto) e la matrice si appoggia sul gradino, tra i due fermi laterali. Chiudendo, il dente sotto la barra
    del coperchio entra nella fessura di sopra: la matrice non va più né avanti né indietro e i LED restano a filo.
    Se i denti non entrano, controlla in `custodia.py` le misure della fessura `MX_SLOT_D` (3 mm) e `MX_SLOT_H` (2 mm).
-   Il video `custodia/montaggio.mp4` è della versione precedente (con la cornice davanti).
+   Il video `custodia/montaggio.mp4` (generato da `custodia/video.py`) mostra tutto il montaggio, nell'ordine di questa guida.
 4. **ESP32-C3**: salda i due pettini con i **pin verso l'alto** (plastica sopra la scheda): sotto sporgono solo le saldature,
    che passano tra i binari della culla. I fili si saldano in cima ai pin (con guaina termorestringente): sopra ci sono 22 mm liberi.
    Metti la scheda nella culla sul fondo, USB-C verso il foro dietro. Prova a infilare il cavo prima di incollarlo.
 5. **OLED**: i 4 pin restano sul retro (verso il basso): salda i fili in cima ai pin, con la guaina; sotto la tacca della staffa ci sono 25 mm liberi.
    Spingi la scheda nella sua staffa, vetro verso l'alto e pin verso la **tacca**, finché le 4 linguette
-   agli angoli scattano sopra il bordo (le linguette ora sono da 1,6 mm, più lunghe e rinforzate alla base). Poi appoggia il tutto sotto il coperchio (il vetro entra nella sua tasca) e avvita la staffa
+   agli angoli scattano sopra il bordo (le linguette ora sono più lunghe e rinforzate alla base). Poi appoggia il tutto sotto il coperchio (il vetro entra nella sua tasca) e avvita la staffa
    con 2 viti M3 x 6. Niente colla. Se l'incastro è troppo duro o troppo lasco, cambia `CLIP_GAP` o `CLIP_LIP` in `custodia.py`.
 6. **TTP223**: il modulo ha solo 3 fori (GND, I/O, VCC): infila i fili **dalla parte dei componenti** e salda; sul lato della piazzola
    le saldature restano in un incavo del coperchio (tagliale corte). Sotto la tacca ci sono 25 mm liberi per i fili.
