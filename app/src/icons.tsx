@@ -52,3 +52,13 @@ export function GearIcon() {
     </svg>
   )
 }
+
+export function HelpIcon() {
+  return (
+    <svg {...svgProps} width="20" height="20">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4.2" />
+      <circle cx="12" cy="17.6" r="0.6" fill="currentColor" />
+    </svg>
+  )
+}

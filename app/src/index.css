@@ -304,3 +304,9 @@ input:focus::placeholder { color: transparent; }
 .button-row button { flex: 1; padding: 11px; font-size: 15px; }
 .incoming-draw { padding: 0 20px; margin-top: 10px; }
 .matrix-card .tabs:not(.four) { background: var(--bg); }
+
+/* guida "Come si usa" */
+.sheet.help p, .sheet.help li { font-size: 15px; line-height: 1.45; }
+.sheet.help ol, .sheet.help ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.sheet.help h3 { margin-top: 12px; }
+.sheet.help .primary { margin-top: 8px; }

@@ -72,6 +72,8 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    Accanto c'è l'icona del **WiFi** con il nome della rete (verde = connessa, gialla = si sta connettendo,
    rossa = errore, grigia barrata = non configurato). È solo un indicatore: dall'app non ci si può scollegare dal WiFi.
    La **rotellina** apre le impostazioni (nome della matrice e WiFi).
+   Il **punto interrogativo** (sempre visibile, anche prima di collegarsi) apre la guida *Come si usa*:
+   prima del collegamento spiega come collegarsi e quale browser usare, dopo spiega icone, cuore, modalità e gesti.
    Sotto: il **cuore** per mandare un segnale alle altre matrici (serve che la matrice sia online) e il
    **registro** degli ultimi segnali inviati e ricevuti.
    Quando la matrice collegata riceve un segnale, l'app mostra un'**animazione** di 5 s (si chiude anche toccandola).

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { bleSupported, wifiReason, type BleStatus } from './ble'
 import { useLampBle } from './useLampBle'
-import { BluetoothIcon, GearIcon, WifiBadge } from './icons'
+import { BluetoothIcon, GearIcon, HelpIcon, WifiBadge } from './icons'
+import { HelpSheet } from './HelpSheet'
 import { SettingsSheet } from './SettingsSheet'
 import { ConfirmDialog } from './ConfirmDialog'
 import { LogList } from './LogList'
@@ -12,6 +13,7 @@ export function LampApp() {
   const ble = useLampBle()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmBt, setConfirmBt] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [now, setNow] = useState(() => Date.now() / 1000)
   const connected = ble.state === 'connected' && !!ble.status
   const st = ble.status
@@ -31,6 +33,9 @@ export function LampApp() {
         <div className="header-row">
           <p className="subtitle">{headline(ble.state, connected)}</p>
           <div className="badges">
+            <button className="badge" aria-label="Come si usa" title="Come si usa" onClick={() => setHelpOpen(true)}>
+              <HelpIcon />
+            </button>
             {connected && <WifiBadge wifi={st!.wifi} ssid={st!.ssid} />}
             <BluetoothIcon on={connected} onClick={onBtBadge} disabled={ble.state !== 'idle' && !connected} />
             {connected && (
@@ -127,6 +132,8 @@ export function LampApp() {
           }}
         />
       )}
+
+      {helpOpen && <HelpSheet connected={connected} onClose={() => setHelpOpen(false)} />}
 
       {ble.incoming && (
         <IncomingAnimation
