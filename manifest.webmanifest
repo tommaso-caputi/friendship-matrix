@@ -1,0 +1,10 @@
+{
+  "name": "Matrici",
+  "short_name": "Matrici",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15110f",
+  "theme_color": "#15110f",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
