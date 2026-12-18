@@ -498,35 +498,6 @@ def assembly_check(body, lid, staffe_m):
     return ok
 
 
-# ---------------------------------------------------------------- provini da stampare prima
-def make_provini():
-    """Pezzetti da stampare in pochi minuti prima della custodia:
-    - 3 provini del dente della matrice (gioco 0,2 / 0,3 / 0,4 mm, 1 / 2 / 3 tacche sul fianco): si infila il bordo
-      di sotto della matrice e si sceglie il gioco giusto (TONGUE_G). Stesso profilo del corpo: gradino, dente, nervatura;
-    - la linguetta dell'OLED con il suo pezzo di base, per provare lo scatto sul bordo della scheda vera."""
-    parts = []
-    yb = MF + MX_D + MX_TAPE
-    for i, g in enumerate((0.2, 0.3, 0.4)):
-        x0 = i * 20.0
-        p = box(x0, x0 + 15, 0, yb + 2.0, 0, 2.0)                                  # base
-        p = p + box(x0, x0 + 15, 0, MF + MX_D - 1, 2.0 - 0.01, 3.0)                # gradino (alto 1 mm)
-        p = p + box(x0, x0 + 15, SLOT_Y[0] + g, SLOT_Y[1] - g, 3.0 - 0.01, 3.0 + MX_SLOT_H - g)  # dente
-        p = p + box(x0, x0 + 15, yb, yb + 2.0, 2.0 - 0.01, 3.0 + 6)                # nervatura dietro
-        for k in range(i + 1):                                                     # tacche: 1, 2, 3
-            p = p - box(x0 + 2 + k * 2.5, x0 + 3.2 + k * 2.5, -1, 1.0, 1.0, 3.5)
-        parts.append(p)
-    s = {s_["name"]: s_ for s_ in staffe_info()}["oled"]
-    m = make_staffa(s)
-    zt = staffa_levels(s)[1]
-    # solo l'angolo con una linguetta e il ripiano del fermo: ritaglio della staffa vera
-    x, side, cw = s["clips"][0]
-    e = s["y"] + side * s["size"][1] / 2
-    cut = box(x - cw / 2 - 3, x + cw / 2 + 3, min(e - 6, e + 6), max(e - 6, e + 6), zt - STAFFA_T - 1, s["front"] + 5)
-    clip = (m ^ cut).translate([-x, -e, -(zt - STAFFA_T)]).translate([75, 8, 0])
-    parts.append(clip)
-    return union(parts)
-
-
 def check(body, lid, staffe):
     ok = True
     pairs = [("corpo", body, "coperchio", lid), ("staffe", staffe, "coperchio", lid), ("staffe", staffe, "corpo", body)]
@@ -649,7 +620,6 @@ def main():
     ok &= snap_report()
     if "--veloce" not in sys.argv:
         ok &= assembly_check(body, lid, staffe_m)
-    to_trimesh(make_provini()).export(out / "provini.stl")
 
     lid_print = lid.rotate([180, 0, 0]).translate([0, D, HB + LID])  # faccia in su -> sul piatto
     to_trimesh(body).export(out / "corpo.stl")
@@ -662,7 +632,7 @@ def main():
         zt = staffa_levels(s)[1]
         flat.append(m.translate([-s["x"], -s["y"] + i * 45, -(zt - STAFFA_T)]))
     to_trimesh(union(flat)).export(out / "staffe.stl")
-    print("Scritti corpo.stl, coperchio.stl, staffe.stl e provini.stl")
+    print("Scritti corpo.stl, coperchio.stl, e staffe.stl")
 
     if "--no-png" not in sys.argv:
         dm = dummies()

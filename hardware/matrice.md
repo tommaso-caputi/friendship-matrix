@@ -61,7 +61,6 @@ In giallo nelle anteprime: lo spazio lasciato per i pin e i fili saldati.
 |---|---|---|
 | `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero (la finestra è aperta). La cornice sopra la finestra è un ponte di 130 mm: con 2-3 perimetri si stampa senza supporti; se cede, attiva i supporti solo lì. |
 | `coperchio.stl` | già girato (faccia superiore sul piatto), **senza supporti** | colore libero. La faccia sul piatto è quella che si vede: su piatto liscio/testurizzato viene pulita. |
-| `provini.stl` | piatto, **senza supporti** | **da stampare per primo** (pochi minuti): 3 denti della matrice con gioco 0,2 / 0,3 / 0,4 mm (1 / 2 / 3 tacche) e una linguetta dell'OLED. Infila il bordo di sotto della matrice nei denti e scegli il gioco che entra senza ballare (`TONGUE_G`); prova lo scatto della linguetta sul bordo dell'OLED. |
 | `staffe.stl` | base sul piatto, linguette in su, **senza supporti** | le due staffe (OLED e touch). Meglio **PETG** se ce l'hai (le linguette flettono meglio), va bene anche il PLA. Stampale per prime: in 20 minuti provi l'incastro con i componenti veri. |
 
 Impostazioni: layer 0,2 mm, 3 perimetri, riempimento 15–20 %. 
@@ -75,8 +74,6 @@ Opzionale: 4 gommini adesivi da 8 mm sotto (ci sono gli incavi).
   quasi il doppio di quanto regge il PLA stampato in piedi (~1%): conta soprattutto la lunghezza, non lo spessore;
 - **simula il montaggio** nell'ordine della guida: C3 inclinata nella culla, matrice dall'alto, staffe sotto il coperchio,
   coperchio che si chiude (con i denti che entrano nella fessura della matrice), e segnala dove qualcosa urta.
-
-![provini](custodia/anteprima_provini.png)
 
 **Consiglio**: quando arrivano i pezzi, misura e controlla in cima a `custodia.py` le righe segnate `<-- MISURA`
 (spessore della matrice `MX_D`, vetro dell'OLED, scheda dell'OLED `OLED_BOARD`, modulo TTP223 `TOUCH_MOD`, dimensioni del C3), rigenera e stampa prima il **coperchio** (meno di un'ora):
@@ -104,7 +101,7 @@ MAX7219, scheda da 1,6 e pettine d'ingresso a 90 gradi. Dettagli minori (compone
 
 In `step/` ci sono i file **STEP** da aprire in SolidWorks, Fusion, FreeCAD, Onshape...: `montaggio.step` (tutto montato,
 con nomi e colori), i pezzi da stampare in posizione di montaggio (`corpo`, `coperchio`, `staffa_oled`, `staffa_touch`),
-`provini.step` e i componenti da soli (`matrice`, `oled`, `touch`). Li genera `step/esporta_step.py` partendo dagli stessi
+e i componenti da soli (`matrice`, `oled`, `touch`). Li genera `step/esporta_step.py` partendo dagli stessi
 pezzi degli STL: le facce piane sono facce vere, le superfici curve (fori, angoli arrotondati) restano a faccette. Vanno bene
 per misurare, controllare interferenze e incastri, non per modificare i pezzi come feature: le modifiche si fanno in
 `custodia.py`. Servono `cadquery-ocp` oltre alle librerie di `custodia.py`.

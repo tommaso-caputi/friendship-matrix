@@ -3,7 +3,6 @@ File STEP della friendship matrix, per aprirli in un CAD (SolidWorks, Fusion, Fr
 
   montaggio.step   tutto montato, con nomi e colori: corpo, coperchio, staffe, matrice, OLED, touch, ESP32-C3 (semplificata)
   corpo.step, coperchio.step, staffa_oled.step, staffa_touch.step   i pezzi da stampare, nella posizione di montaggio
-  provini.step     i provini, come si stampano
   matrice.step, oled.step, touch.step   i componenti da soli (origine al centro, faccia utile verso +z)
 
 I pezzi nascono come mesh (custodia.py e componenti.py lavorano con manifold3d): qui ogni mesh diventa un solido
@@ -122,8 +121,6 @@ def main():
         shapes[nm] = solid(m)
         write_step(shapes[nm], HERE / f"{nm}.step")
         print(f"  {nm}.step  ({time.time() - t0:.0f} s)")
-    write_step(solid(c.make_provini()), HERE / "provini.step")
-    print(f"  provini.step  ({time.time() - t0:.0f} s)")
 
     # componenti: meno segmenti sui cerchi (256 LED) per tenere leggero il file
     c.FN = 16
