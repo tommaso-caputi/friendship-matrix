@@ -1,7 +1,7 @@
 # Friendship matrix: hardware
 
 Una scatolina stampata in 3D con
-- **davanti**: matrice MAX7219 "4 in 1" rossa (32x8 pixel, LED su zoccoli e MAX7219 sotto, 132 x 32 x 13 mm misurata, pin d'ingresso 7 mm su un lato) con i **LED a filo** della faccia davanti:
+- **davanti**: matrice MAX7219 "4 in 1" rossa (32x8 pixel, LED su zoccoli e MAX7219 sotto, 132 x 32 x 13 mm misurata, PCB da 1 mm, pin d'ingresso 7 mm su un lato) con i **LED a filo** della faccia davanti:
   si cala dall'alto in un incastro (dente nella fessura tra LED e scheda, gradino sotto, fermi ai lati) e la **barra davanti del coperchio** la chiude sopra;
 - **sopra**: l'OLED 0,96" (SSD1306, scheda 26 x 26) con le informazioni
   e un **cuore inciso**: sotto c'è il TTP223 (modulo HW-763 da 14 x 11 x 1 mm), si tocca il cuore.
@@ -59,7 +59,7 @@ In giallo nelle anteprime: lo spazio lasciato per i pin e i fili saldati.
 
 | Pezzo | Come | Note |
 |---|---|---|
-| `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero (la finestra è aperta). La cornice sopra la finestra è un ponte di 130 mm: con 2-3 perimetri si stampa senza supporti; se cede, attiva i supporti solo lì. |
+| `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero (la finestra è aperta). La finestra resta aperta in alto: la barra superiore è sul coperchio. |
 | `coperchio.stl` | già girato (faccia superiore sul piatto), **senza supporti** | colore libero. La faccia sul piatto è quella che si vede: su piatto liscio/testurizzato viene pulita. |
 | `staffe.stl` | base sul piatto, linguette in su, **senza supporti** | le due staffe (OLED e touch). Meglio **PETG** se ce l'hai (le linguette flettono meglio), va bene anche il PLA. Stampale per prime: in 20 minuti provi l'incastro con i componenti veri. |
 
@@ -90,8 +90,30 @@ python3 -m venv .venv && .venv/bin/pip install manifold3d numpy trimesh matplotl
 In `componenti/` ci sono i modelli di **OLED**, **TTP223** e **matrice** (`oled.stl`, `touch.stl`, `matrice.stl`) e tutti e tre
 a colori in `componenti.glb` (si apre con Quick Look sul Mac, o in Blender/PrusaSlicer). Li genera `componenti/componenti.py`
 con le **stesse misure** di `custodia.py`: se cambi una misura lì, rigenera anche questi. Origine al centro, faccia utile
-(vetro, piazzola, LED) verso l'alto. Nella matrice ci sono gli strati misurati: blocchi LED, fessura da 3 mm con zoccoli e
-MAX7219, scheda da 1,6 e pettine d'ingresso a 90 gradi. Dettagli minori (componenti SMD, flat dell'OLED) sono indicativi.
+(vetro, piazzola, LED) verso l'alto. Lo spessore misurato del **PCB della matrice è 1,00 mm**, senza saldature.
+Nel modello, i blocchi LED sono profondi 7,00 mm e la faccia anteriore del PCB è a 11,00 mm dal piano dei LED.
+Nello spazio di 4,00 mm fra blocchi e PCB ci sono gli zoccoli e i MAX7219: non è tutto disponibile per gli incastri.
+Il pettine d'ingresso è a 90 gradi. Dettagli minori (componenti SMD, flat dell'OLED) sono indicativi.
+
+### Incastro della matrice — revisione per PCB da 1 mm
+
+Quote nominali dell'assieme SolidCraft con i LED a filo. Le profondità si misurano dalla faccia anteriore
+verso l'interno della custodia. Il corpo e il coperchio vanno usati **nella stessa revisione**.
+
+| Elemento | Quota nel modello |
+|---|---|
+| Dente inferiore e dente superiore | 2,10 mm di spessore, da 8,70 a 10,80 mm di profondità; altezza 1,70 mm |
+| PCB della matrice | da 11,00 a 12,00 mm di profondità |
+| Fermi posteriori del corpo e del coperchio | battuta a 12,20 mm, fra le saldature |
+| Gioco in profondità | 0,40 mm complessivi: 0,20 mm davanti e 0,20 mm dietro con i LED a filo |
+| Luce fra gradino e barra del coperchio | 32,20 mm per la matrice alta 32,00 mm; 0,20 mm liberi sopra |
+
+In SolidCraft, `Spessore_PCB` è lo spessore della scheda, `Gioco_PCB` è il gioco **totale** e
+`Gioco_verticale` regola lo spazio sopra i LED. `Rientro_LED` a 0 mm indica la posizione a filo
+nell'assieme, non un bloccaggio fisico senza gioco.
+
+Prima di stampare, verifica che gli STL siano quelli della revisione aggiornata: la versione precedente
+ha denti da 2,40 mm e una luce verticale di 32,00 mm. Prova il montaggio senza forzare prima di serrare le viti.
 
 ![matrice](componenti/anteprima_matrice.png)
 ![oled](componenti/anteprima_oled.png)
@@ -115,8 +137,9 @@ per misurare, controllare interferenze e incastri, non per modificare i pezzi co
 3. **Matrice**: allinea bene i 4 blocchi LED negli zoccoli (devono stare in un piano: sono a filo della custodia) e togli la pellicola.
    **Cala la matrice dritta dall'alto** nella finestra: il **dente** sul fondo entra nella fessura tra i blocchi LED e la scheda
    (sul bordo lungo di sotto) e la matrice si appoggia sul gradino, tra i due fermi laterali. Chiudendo, il dente sotto la barra
-   del coperchio entra nella fessura di sopra: la matrice non va più né avanti né indietro e i LED restano a filo.
-   Se i denti non entrano, controlla in `custodia.py` le misure della fessura `MX_SLOT_D` (3 mm) e `MX_SLOT_H` (2 mm).
+   del coperchio entra nella fessura di sopra. Allinea i LED a filo del frontale: deve restare un piccolo gioco.
+   Controlla che i fermi posteriori passino tra le saldature. Se il coperchio non appoggia sul corpo,
+   non usare le viti per forzarlo: verifica la posizione dei blocchi LED, le saldature e le quote dell'incastro.
    Il video `custodia/montaggio.mp4` (generato da `custodia/video.py`) mostra tutto il montaggio, nell'ordine di questa guida.
 4. **ESP32-C3**: salda i due pettini con i **pin verso l'alto** (plastica sopra la scheda): sotto sporgono solo le saldature,
    che passano tra i binari della culla. I fili si saldano in cima ai pin (con guaina termorestringente): sopra ci sono 22 mm liberi.
