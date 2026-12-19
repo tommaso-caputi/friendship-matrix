@@ -104,7 +104,7 @@ verso l'interno della custodia. Il corpo e il coperchio vanno usati **nella stes
 |---|---|
 | Dente inferiore e dente superiore | 2,10 mm di spessore, da 8,70 a 10,80 mm di profondità; altezza 1,70 mm |
 | PCB della matrice | da 11,00 a 12,00 mm di profondità |
-| Fermi posteriori del corpo e del coperchio | battuta a 12,20 mm, fra le saldature |
+| Fermi posteriori | coperchio: battuta a 12,20 mm; **corpo: 12,80 mm** (fessura allargata di 0,6 mm il 18/12 perché la matrice entrava a fatica), fra le saldature |
 | Gioco in profondità | 0,40 mm complessivi: 0,20 mm davanti e 0,20 mm dietro con i LED a filo |
 | Luce fra gradino e barra del coperchio | 32,20 mm per la matrice alta 32,00 mm; 0,20 mm liberi sopra |
 
