@@ -5,13 +5,13 @@
 /*
   Matrice LED MAX7219 (4 moduli 8x8 = 32x8 pixel) sul davanti.
 
-  Uso normale, scelto dall'app: orologio, un testo (fisso se ci sta, altrimenti scorre), un disegno o spenta.
+  Uso normale, scelto dall'app: orologio, meteo, un testo (fisso se ci sta, altrimenti scorre), un disegno o spenta.
   Disegno = 32 colonne da 8 bit (bit 0 = riga in alto, colonna 0 a sinistra), scritto come 64 cifre esadecimali.
   Quando arriva un segnale, qualunque sia la modalita' (anche spenta): cornice che lampeggia,
   cuore che batte, poi scorre "<nome> ti pensa <cuore>". Poi torna alla modalita' di prima.
 */
 
-enum class MatrixMode : uint8_t { Clock, Text, Off, Draw };
+enum class MatrixMode : uint8_t { Clock, Text, Off, Draw, Weather };  // Weather = icona + temperatura, alternata all'orologio se alt
 
 void matrixBegin();
 void matrixUpdate();                      // nel loop
@@ -23,5 +23,5 @@ int matrixCleanText(const char *in, char *out, size_t n);  // tiene solo i carat
 void matrixSent();                        // conferma breve del mio segnale
 void matrixToggle();                      // tocco lungo: spegne / riaccende con la modalita' di prima
 bool matrixIsOn();
-void matrixConfigure(JsonVariantConst c);  // dall'app: {"mode","text","draw","bright","speed"}, solo i campi presenti
+void matrixConfigure(JsonVariantConst c);  // dall'app: {"mode","text","draw","bright","speed","alt","wx"}, solo i campi presenti
 void matrixToJson(JsonObject o);

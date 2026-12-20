@@ -310,3 +310,82 @@ input:focus::placeholder { color: transparent; }
 .sheet.help ol, .sheet.help ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .sheet.help h3 { margin-top: 12px; }
 .sheet.help .primary { margin-top: 8px; }
+
+/* ---------- LED (anteprime ed editor) ---------- */
+.led { fill: #3a1f1b; }
+.led.on { fill: #ff3b30; }
+.matrix-preview.large { padding: 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px #2a1d19, 0 8px 30px rgba(255, 59, 48, 0.08); }
+.preview-hero { display: flex; flex-direction: column; gap: 8px; }
+.preview-button { padding: 0; background: none; border-radius: 14px; display: block; width: 100%; }
+.preview-button:active { transform: scale(0.98); }
+
+/* ---------- schede in basso ---------- */
+.screen.with-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 6px max(8px, calc((100vw - 480px) / 2)) calc(env(safe-area-inset-bottom) + 6px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-top: 1px solid var(--line);
+}
+.tabbar button { background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: 11px; font-weight: 600; }
+.tabbar button.active { color: var(--accent); }
+.tab-icon { position: relative; display: grid; place-items: center; }
+.tab-dot {
+  position: absolute; top: -4px; right: -10px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center;
+}
+
+/* Home: cosa mostra la matrice */
+.now-showing { text-align: left; gap: 8px; width: 100%; }
+.now-showing .section-title { margin: 0 2px; }
+
+/* ---------- scheda Matrice ---------- */
+.mode-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.mode-tile {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 2px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted);
+}
+.mode-tile.active { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.mode-icon { font-size: 22px; line-height: 1; }
+.mode-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); }
+
+/* interruttore */
+.switch-row { flex-direction: row; align-items: center; justify-content: space-between; font-size: 16px; color: var(--text); }
+.switch-row input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; width: 50px; height: 30px; border-radius: 15px; padding: 0; margin: 0;
+  background: var(--line); border: 0; position: relative; transition: background 0.2s; flex: none; cursor: pointer;
+}
+.switch-row input[type='checkbox']::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.switch-row input[type='checkbox']:checked { background: #4cd964; }
+.switch-row input[type='checkbox']:checked::after { transform: translateX(20px); }
+.card .row h2 { font-size: 19px; }
+.nets .hint { text-align: right; }
+
+/* ---------- disegno a schermo intero ---------- */
+.draw-full { position: fixed; inset: 0; z-index: 50; background: #0b0807; animation: fade 0.15s; overflow: hidden; touch-action: none; }
+.draw-stage {
+  position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+/* telefono in verticale: ruoto tutto di 90 gradi, si usa girando il telefono */
+.draw-stage.rotated {
+  width: 100vh; width: 100dvh; height: 100vw;
+  transform-origin: 0 0; transform: translateX(100vw) rotate(90deg);
+  padding: 10px max(12px, env(safe-area-inset-bottom)) 10px max(12px, env(safe-area-inset-top));
+}
+.draw-toolbar { display: flex; align-items: center; gap: 6px; flex: none; }
+.draw-toolbar .grow { flex: 1; }
+.draw-toolbar .tool { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 8px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.draw-toolbar .tool.done { background: var(--accent); color: #1a0d06; border-color: transparent; }
+.seg { display: flex; background: var(--card); border-radius: 11px; padding: 3px; border: 1px solid var(--line); }
+.seg button { background: none; border-radius: 8px; padding: 5px 10px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.seg button.active { background: var(--line); color: var(--text); }
+.draw-canvas { flex: 1; min-height: 0; display: flex; }
+/* senza padding: il calcolo del LED toccato (DrawEditor) usa il riquadro dell svg */
+.draw-editor.big { width: 100%; height: 100%; padding: 0; border-radius: 16px; }

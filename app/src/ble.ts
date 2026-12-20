@@ -9,10 +9,24 @@ const TX = 'c21f0003-1178-41ee-8f59-90e32e113b7e' // matrice -> app
 
 export type WifiState = 'none' | 'connecting' | 'ok' | 'fail'
 
-// Matrice LED: orologio, testo scelto (fisso se ci sta, altrimenti scorre), disegno o spenta.
+// Matrice LED: orologio, meteo, testo scelto (fisso se ci sta, altrimenti scorre), disegno o spenta.
 // draw = 32 colonne in 64 cifre esadecimali (bit 0 = riga in alto); assente nei firmware vecchi.
-export type MatrixMode = 'clock' | 'text' | 'draw' | 'off'
-export type MatrixSettings = { mode: MatrixMode; text: string; bright: number; speed: number; draw?: string }
+export type MatrixMode = 'clock' | 'weather' | 'text' | 'draw' | 'off'
+
+// Meteo della citta' scelta: t = gradi, c = codice WMO, day = giorno/notte, ts = quando e' stato letto.
+// t, c, day, ts mancano finche' la matrice non ha un dato (es. non ancora online).
+export type WeatherInfo = { place: string; lat: number; lon: number; t?: number; c?: number; day?: boolean; ts?: number }
+export type WeatherPlace = { place: string; lat: number; lon: number }
+
+export type MatrixSettings = {
+  mode: MatrixMode
+  text: string
+  bright: number
+  speed: number
+  draw?: string
+  alt?: boolean // Meteo: alterna con l'orologio (assente nei firmware senza meteo)
+  wx?: WeatherInfo | Record<string, never> // vuoto = nessuna citta' scelta
+}
 
 export type BleStatus = {
   id: string
@@ -29,6 +43,8 @@ export type BleStatus = {
   clock: boolean
   mx?: MatrixSettings // assente nei firmware vecchi, senza matrice
 }
+// Modifica alle impostazioni della matrice: solo i campi cambiati; per il meteo si manda solo la citta'.
+export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx'>> & { wx?: WeatherPlace }
 export type Network = { s: string; r: number; l: boolean }
 
 export type BleEvent =
@@ -45,7 +61,7 @@ export type BleCommand =
   | { cmd: 'wifi'; ssid: string; pass: string }
   | { cmd: 'config'; name: string }
   | { cmd: 'msg'; text?: string; draw?: string } // testo o disegno a tutte le altre matrici
-  | ({ cmd: 'matrix' } & Partial<MatrixSettings>)
+  | ({ cmd: 'matrix' } & MatrixPatch)
 
 export const bleSupported = () => typeof navigator !== 'undefined' && !!navigator.bluetooth
 
@@ -55,7 +71,7 @@ const LAST_KEY = 'friendship-matrix/last-device'
 export type Remembered = { id: string; name: string }
 
 export function rememberDevice(d: BluetoothDevice) {
-  localStorage.setItem(LAST_KEY, JSON.stringify({ id: d.id, name: d.name ?? 'Matrice' }))
+  localStorage.setItem(LAST_KEY, JSON.stringify({ id: d.id, name: d.name ?? 'Display' }))
 }
 export function rememberedDevice(): Remembered | null {
   try {

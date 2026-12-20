@@ -18,6 +18,7 @@
 #include "display.h"
 #include "net.h"
 #include "ble.h"
+#include "weather.h"
 
 static bool wasDown = false;
 static uint32_t pressStart = 0;
@@ -76,6 +77,7 @@ void setup() {
   matrixBegin();
   displayBegin();
   netBegin();
+  weatherBegin();
   bleBegin();
 }
 

@@ -2,6 +2,7 @@
 #include <MD_Parola.h>
 #include <MD_MAX72xx.h>
 #include <Preferences.h>
+#include "weather.h"
 
 static MD_Parola P(MX_HW_TYPE, MX_PIN_DIN, MX_PIN_CLK, MX_PIN_CS, MX_DEVICES);
 static MD_MAX72XX *mx;
@@ -16,6 +17,8 @@ static char text[MX_TEXT_MAX + 1] = "";  // nessun testo di default
 static uint8_t bright = 3;  // 0-15
 static uint8_t speed = 3;   // 1 lento - 5 veloce
 static uint8_t drawing[32];  // il mio disegno (modalita' Disegno), colonna 0 a sinistra, bit 0 in alto
+static bool alt = true;      // Meteo: alterna meteo e orologio
+static const uint32_t ALT_MS = 8000;  // ogni quanto cambia (meteo <-> orologio)
 
 // ---------- stato del disegno ----------
 static char shown[MX_TEXT_MAX + 1];  // (Latin-1: mai piu' lungo dell'UTF-8)  // testo passato a Parola: deve restare in memoria
@@ -41,6 +44,7 @@ static const char *modeName(MatrixMode m) {
     case MatrixMode::Text: return "text";
     case MatrixMode::Off: return "off";
     case MatrixMode::Draw: return "draw";
+    case MatrixMode::Weather: return "weather";
     default: return "clock";
   }
 }
@@ -71,6 +75,7 @@ static void save() {
   prefs.putUChar("bright", bright);
   prefs.putUChar("speed", speed);
   prefs.putBytes("draw", drawing, sizeof(drawing));
+  prefs.putBool("alt", alt);
 }
 
 // Legge un carattere UTF-8 da s[i], avanza i. Ritorna il codice (0xFFFD se non valido).
@@ -238,9 +243,122 @@ static void printStatic(const char *s) {
   }
 }
 
-static void updateMode() {
+static void updateClock(bool force) {
   static char clock[8];
   static int lastSecond = -1;
+  int second = -2;
+  char buf[8] = "--:--";
+  if (timeValid()) {
+    time_t now = time(nullptr);
+    struct tm tm;
+    localtime_r(&now, &tm);
+    second = tm.tm_sec;
+    // i due punti lampeggiano: nel font ':' e ' ' sono larghi uguali, le cifre non si spostano
+    snprintf(buf, sizeof(buf), second % 2 ? "%02d %02d" : "%02d:%02d", tm.tm_hour, tm.tm_min);
+  }
+  if (force || second != lastSecond) {
+    lastSecond = second;
+    strlcpy(clock, buf, sizeof(clock));
+    printStatic(clock);
+  }
+}
+
+// ---------- meteo: icona 8x8 a sinistra, temperatura a destra ----------
+// Le stesse icone sono nell'app (app/src/weatherIcons.ts): se ne cambi una, cambiala anche li'.
+// Quelle con due fotogrammi si muovono (pioggia che cade, fulmine che lampeggia).
+
+static const char *const WX_SUN[] = {
+  "...#....", ".#...#..", "..###...", "#.###.#.", "..###...", ".#...#..", "...#....", "........",
+};
+static const char *const WX_MOON[] = {
+  "..###...", ".##.....", "##......", "##......", "##......", ".##...#.", "..####..", "........",
+};
+static const char *const WX_PARTLY[] = {
+  ".....#..", "...#...#", "....###.", "..##.##.", ".#####..", "#######.", ".#####..", "........",
+};
+static const char *const WX_PARTLY_NIGHT[] = {
+  ".....##.", "......#.", "...##..#", "..####..", ".######.", "########", ".######.", "........",
+};
+static const char *const WX_CLOUD[] = {
+  "........", "...##...", "..####..", ".######.", "########", "########", ".######.", "........",
+};
+static const char *const WX_FOG[] = {
+  "........", "######..", "........", ".######.", "........", "..######", "........", "######..",
+};
+static const char *const WX_RAIN_A[] = {
+  "...##...", ".######.", "########", ".######.", "........", ".#..#..#", "........", "#..#..#.",
+};
+static const char *const WX_RAIN_B[] = {
+  "...##...", ".######.", "########", ".######.", "........", "#..#..#.", "........", ".#..#..#",
+};
+static const char *const WX_SNOW_A[] = {
+  "#..#..#.", ".#.#.#..", "..###...", "#######.", "..###...", ".#.#.#..", "#..#..#.", "........",
+};
+static const char *const WX_SNOW_B[] = {
+  "...#....", ".#.#.#..", "..###...", ".#####..", "..###...", ".#.#.#..", "...#....", "........",
+};
+static const char *const WX_STORM_A[] = {
+  "...##...", ".######.", "########", ".######.", "....#...", "...##...", "....#...", "...#....",
+};
+static const char *const WX_STORM_B[] = {
+  "...##...", ".######.", "########", ".######.", "........", "........", "........", "........",
+};
+
+// Codici WMO di Open-Meteo -> icona (due fotogrammi, uguali se l'icona e' ferma).
+static void weatherIcon(int code, bool day, const char *const *&a, const char *const *&b) {
+  if (code <= 1) a = b = day ? WX_SUN : WX_MOON;
+  else if (code == 2) a = b = day ? WX_PARTLY : WX_PARTLY_NIGHT;
+  else if (code == 3) a = b = WX_CLOUD;
+  else if (code == 45 || code == 48) a = b = WX_FOG;
+  else if ((code >= 71 && code <= 77) || code == 85 || code == 86) a = WX_SNOW_A, b = WX_SNOW_B;
+  else if (code >= 95) a = WX_STORM_A, b = WX_STORM_B;
+  else if (code >= 51) a = WX_RAIN_A, b = WX_RAIN_B;
+  else a = b = WX_CLOUD;
+}
+
+// Testo con il font della matrice a partire dalla colonna x; ritorna la larghezza (o la misura soltanto).
+static int drawText(int x, const char *s, bool draw) {
+  uint8_t buf[8];
+  int w = 0;
+  for (size_t i = 0; s[i]; i++) {
+    if (i) w++;  // una colonna vuota tra le lettere
+    uint8_t n = mx->getChar((uint8_t)s[i], sizeof(buf), buf);
+    if (draw)
+      for (uint8_t c = 0; c < n; c++)
+        for (int y = 0; y < 8; y++)
+          if (buf[c] >> y & 1) px(x + w + c, y);
+    w += n;
+  }
+  return w;
+}
+
+static const int WX_GAP = 4;  // colonne vuote tra icona e temperatura (uguale in app/src/weather.ts)
+
+static void showWeather() {
+  Weather w = weatherNow();
+  const char *const *a, *const *b;
+  weatherIcon(w.valid ? w.code : 3, w.valid ? w.day : true, a, b);
+  bool second = (millis() / 500) % 2;
+  char t[8];
+  if (w.valid) snprintf(t, sizeof(t), "%d\xB0", w.temp);  // 0xB0 = simbolo dei gradi nel font
+  else strlcpy(t, "--\xB0", sizeof(t));
+  // icona e numero come un blocco unico centrato, con WX_GAP colonne vuote in mezzo;
+  // conta la larghezza vera dell'icona (le colonne accese in almeno uno dei due fotogrammi)
+  int left = 8, right = -1;
+  for (const char *const *f : {a, b})
+    for (int y = 0; y < 8; y++)
+      for (int x = 0; x < 8; x++)
+        if (f[y][x] == '#') left = min(left, x), right = max(right, x);
+  int iconW = right - left + 1;
+  int width = drawText(0, t, false);
+  int x0 = (COLS - (iconW + WX_GAP + width)) / 2;
+  frameBegin();
+  sprite(second ? b : a, 8, x0 - left, 0);
+  drawText(x0 + iconW + WX_GAP, t, true);
+  frameEnd();
+}
+
+static void updateMode() {
 
   if (mode == MatrixMode::Off) {
     if (dirty) P.displayClear();
@@ -258,21 +376,22 @@ static void updateMode() {
   }
 
   if (mode == MatrixMode::Clock) {
-    int second = -2;
-    char buf[8] = "--:--";
-    if (timeValid()) {
-      time_t now = time(nullptr);
-      struct tm tm;
-      localtime_r(&now, &tm);
-      second = tm.tm_sec;
-      // i due punti lampeggiano: nel font ':' e ' ' sono larghi uguali, le cifre non si spostano
-      snprintf(buf, sizeof(buf), second % 2 ? "%02d %02d" : "%02d:%02d", tm.tm_hour, tm.tm_min);
+    updateClock(dirty);
+    dirty = false;
+    return;
+  }
+
+  if (mode == MatrixMode::Weather) {
+    static bool wasClock = false;
+    static uint32_t lastTick = 0;
+    bool clockTurn = alt && (millis() / ALT_MS) % 2 == 1;
+    if (clockTurn) {
+      updateClock(dirty || !wasClock);
+    } else if (dirty || wasClock || millis() - lastTick >= 250) {
+      lastTick = millis();
+      showWeather();  // disegna tutto da capo senza sfarfallio (frameBegin/frameEnd)
     }
-    if (dirty || second != lastSecond) {
-      lastSecond = second;
-      strlcpy(clock, buf, sizeof(clock));
-      printStatic(clock);
-    }
+    wasClock = clockTurn;
     dirty = false;
     return;
   }
@@ -293,8 +412,9 @@ static void updateMode() {
 
 void matrixBegin() {
   prefs.begin("matrix", false);
-  mode = (MatrixMode)constrain(prefs.getUChar("mode", 0), 0, 3);
-  lastOn = (MatrixMode)constrain(prefs.getUChar("last", 0), 0, 3);
+  mode = (MatrixMode)constrain(prefs.getUChar("mode", 0), 0, 4);
+  lastOn = (MatrixMode)constrain(prefs.getUChar("last", 0), 0, 4);
+  alt = prefs.getBool("alt", true);
   if (lastOn == MatrixMode::Off) lastOn = MatrixMode::Clock;
   memset(drawing, 0, sizeof(drawing));
   if (prefs.getBytesLength("draw") == sizeof(drawing)) prefs.getBytes("draw", drawing, sizeof(drawing));
@@ -413,6 +533,7 @@ void matrixConfigure(JsonVariantConst c) {
   else if (!strcmp(m, "text")) mode = MatrixMode::Text;
   else if (!strcmp(m, "off")) mode = MatrixMode::Off;
   else if (!strcmp(m, "draw")) mode = MatrixMode::Draw;
+  else if (!strcmp(m, "weather")) mode = MatrixMode::Weather;
   if (mode != MatrixMode::Off) lastOn = mode;
 
   if (c["text"].is<const char *>()) {
@@ -422,6 +543,8 @@ void matrixConfigure(JsonVariantConst c) {
   if (c["draw"].is<const char *>()) matrixParseDrawing(c["draw"], drawing);
   if (c["bright"].is<int>()) bright = constrain(c["bright"].as<int>(), 0, 15);
   if (c["speed"].is<int>()) speed = constrain(c["speed"].as<int>(), 1, 5);
+  if (c["alt"].is<bool>()) alt = c["alt"];
+  if (c["wx"].is<JsonObjectConst>()) weatherConfigure(c["wx"]);
 
   if (fx == Fx::None) P.setIntensity(bright);
   dirty = true;
@@ -436,4 +559,6 @@ void matrixToJson(JsonObject o) {
   char hex[65];
   drawingToHex(drawing, hex);
   o["draw"] = hex;
+  o["alt"] = alt;
+  weatherToJson(o["wx"].to<JsonObject>());
 }

@@ -154,7 +154,7 @@ static void loadIdentity() {
   snprintf(S.id, sizeof(S.id), "%02x%02x%02x", mac[3], mac[4], mac[5]);
 
   prefs.begin("lamp", false);
-  strlcpy(S.name, prefs.getString("name", String("Matrice ") + S.id).c_str(), sizeof(S.name));
+  strlcpy(S.name, prefs.getString("name", String("Display ") + S.id).c_str(), sizeof(S.name));
   snprintf(topicBase, sizeof(topicBase), "%s/%s/", TOPIC_ROOT, GROUP);
   strlcpy(S.ssid, prefs.getString("ssid", "").c_str(), sizeof(S.ssid));
 }
@@ -335,7 +335,7 @@ static void mqttConnect() {
 
 void netBegin() {
   loadIdentity();
-  Serial.printf("Matrice %s \"%s\", gruppo \"%s\"\n", S.id, S.name, GROUP);
+  Serial.printf("Display %s \"%s\", gruppo \"%s\"\n", S.id, S.name, GROUP);
 
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMessage);

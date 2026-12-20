@@ -7,7 +7,7 @@ import {
   waitUntilNearby,
   withTimeout,
   type BleStatus,
-  type MatrixSettings,
+  type MatrixPatch,
   type Network,
 } from './ble'
 import type { LogItem } from './protocol'
@@ -52,7 +52,7 @@ export function useLampBle() {
     if (link.current !== l) return
     restarting.current = false
     setState('idle')
-    setError('La matrice non risponde. Controlla che sia accesa e premi “Collegati alla matrice”.')
+    setError('Il display non risponde. Controlla che sia acceso e premi “Collegati al display”.')
   }, [])
 
   const attach = useCallback(
@@ -111,7 +111,7 @@ export function useLampBle() {
         if (cancelled) return
         link.current = null
         setState('idle')
-        setError(`Non trovo “${name}”. Premi il pulsante per scegliere la matrice.`)
+        setError(`Non trovo “${name}”. Premi il pulsante per scegliere il display.`)
       }
     })()
     return () => {
@@ -134,7 +134,7 @@ export function useLampBle() {
       setState('idle')
       const msg = (e as Error).message
       if (/cancel/i.test(msg)) return // "annulla" nella finestra non e' un errore
-      setError(msg === 'timeout' ? 'La matrice non risponde. Riprova.' : msg)
+      setError(msg === 'timeout' ? 'Il display non risponde. Riprova.' : msg)
     }
   }, [attach])
 
@@ -176,7 +176,7 @@ export function useLampBle() {
   }, [])
 
   // Matrice: mando solo i campi cambiati e li mostro subito; la matrice conferma con lo stato.
-  const setMatrix = useCallback((patch: Partial<MatrixSettings>) => {
+  const setMatrix = useCallback((patch: MatrixPatch) => {
     setStatus((s) => (s?.mx ? { ...s, mx: { ...s.mx, ...patch } } : s))
     link.current?.send({ cmd: 'matrix', ...patch })
   }, [])

@@ -1,6 +1,6 @@
 {
-  "name": "Matrici",
-  "short_name": "Matrici",
+  "name": "Display",
+  "short_name": "Display",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { BleStatus, MatrixMode, MatrixSettings } from './ble'
-import { clampBytes, columns, colsToHex, hexToCols } from './matrixText'
-import { DrawEditor } from './DrawEditor'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { BleStatus, MatrixMode, MatrixPatch, MatrixSettings } from './ble'
+import { clampBytes, columns, hexToCols } from './matrixText'
+import { weatherCols } from './weather'
+import { WeatherPanel } from './WeatherPanel'
 
 const COLS = 32
 const SCROLL_MS = [75, 55, 40, 28, 18] // stessa velocita' del firmware, da 1 a 5
-const MODES: { id: MatrixMode; label: string }[] = [
-  { id: 'clock', label: 'Orologio' },
-  { id: 'text', label: 'Testo' },
-  { id: 'draw', label: 'Disegno' },
-  { id: 'off', label: 'Spenta' },
+const ALT_MS = 8000 // Meteo: ogni quanto si alterna con l'orologio, come nel firmware
+
+const MODES: { id: MatrixMode; label: string; icon: string }[] = [
+  { id: 'clock', label: 'Orologio', icon: '🕒' },
+  { id: 'weather', label: 'Meteo', icon: '⛅' },
+  { id: 'text', label: 'Testo', icon: '💬' },
+  { id: 'draw', label: 'Disegno', icon: '✏️' },
+  { id: 'off', label: 'Spento', icon: '⏻' },
 ]
 
 function centered(cols: number[]) {
@@ -18,43 +22,113 @@ function centered(cols: number[]) {
 }
 
 // Anteprima della matrice: 32x8 puntini, come quella vera.
-export function MatrixPreview({ cols, bright }: { cols: number[]; bright: number }) {
+export function MatrixPreview({ cols, bright, className = '' }: { cols: number[]; bright: number; className?: string }) {
   const on = 0.35 + (0.65 * bright) / 15
   return (
-    <svg className="matrix-preview" viewBox={`0 0 ${COLS * 4} 32`} role="img" aria-label="Anteprima della matrice">
+    <svg className={'matrix-preview ' + className} viewBox={`0 0 ${COLS * 4} 32`} role="img" aria-label="Anteprima del display">
       {Array.from({ length: COLS }, (_, x) =>
         Array.from({ length: 8 }, (_, y) => {
           const lit = ((cols[x] ?? 0) >> y) & 1
-          return <circle key={`${x}-${y}`} cx={x * 4 + 2} cy={y * 4 + 2} r={1.5} fill={lit ? '#ff3b30' : '#3a1f1b'} opacity={lit ? on : 1} />
+          return <circle key={`${x}-${y}`} cx={x * 4 + 2} cy={y * 4 + 2} r={1.5} className={lit ? 'led on' : 'led'} opacity={lit ? on : 1} />
         }),
       )}
     </svg>
   )
 }
 
-type Props = {
-  mx: MatrixSettings
-  onChange: (patch: Partial<MatrixSettings>) => void
-  status: BleStatus
-  // invio alle altre matrici: stato dell'ultimo invio e cosa era (testo o disegno)
-  sent: '' | 'sending' | 'ok' | 'fail'
-  sentKind: 'text' | 'draw'
-  onSend: (m: { text: string } | { draw: string }) => void
+// Quello che la matrice sta mostrando adesso, ricostruito nell'app (orologio, meteo, testo che scorre...).
+// text = testo da mostrare in modalita' Testo (la bozza che stai scrivendo, se c'e').
+export function useLiveCols(mx: MatrixSettings, text = mx.text): number[] {
+  const [ms, setMs] = useState(() => Date.now())
+  const textCols = useMemo(() => (mx.mode === 'text' ? columns(text) : []), [mx.mode, text])
+  const scrolls = textCols.length > COLS
+
+  // orologio e meteo: ogni mezzo secondo (due punti che lampeggiano, icone che si muovono)
+  useEffect(() => {
+    if (mx.mode !== 'clock' && mx.mode !== 'weather') return
+    const t = window.setInterval(() => setMs(Date.now()), 500)
+    return () => window.clearInterval(t)
+  }, [mx.mode])
+  // testo lungo: scorre
+  const [frame, setFrame] = useState(0)
+  useEffect(() => {
+    if (mx.mode !== 'text' || !scrolls) return
+    setFrame(0)
+    const t = window.setInterval(() => setFrame((f) => f + 1), SCROLL_MS[mx.speed - 1] ?? 40)
+    return () => window.clearInterval(t)
+  }, [mx.mode, scrolls, mx.speed, textCols])
+
+  const now = new Date(ms)
+  const clock = () => {
+    const hh = String(now.getHours()).padStart(2, '0')
+    const mm = String(now.getMinutes()).padStart(2, '0')
+    return centered(columns(`${hh}${now.getSeconds() % 2 ? ' ' : ':'}${mm}`))
+  }
+  switch (mx.mode) {
+    case 'clock':
+      return clock()
+    case 'weather':
+      if (mx.alt && Math.floor(now.getTime() / ALT_MS) % 2 === 1) return clock()
+      return weatherCols(mx.wx, Math.floor(now.getTime() / 500) % 2 === 1)
+    case 'draw':
+      return hexToCols(mx.draw)
+    case 'text': {
+      if (!scrolls) return centered(textCols)
+      // entra da destra ed esce tutto a sinistra, poi ricomincia
+      const padded = [...Array(COLS).fill(0), ...textCols, ...Array(COLS).fill(0)]
+      const k = frame % (textCols.length + COLS)
+      return padded.slice(k, k + COLS)
+    }
+    default:
+      return Array(COLS).fill(0)
+  }
 }
 
-// Uso "da solo" della matrice: orologio, un testo, luminosita'. I segnali in arrivo hanno sempre la precedenza.
-export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Props) {
+// I cursori (e il disegno) mandano il valore quando ti fermi, non a ogni pixel.
+// Se la scheda si chiude prima, quello che resta viene mandato subito.
+export function useDebouncedChange(onChange: (patch: MatrixPatch) => void, ms = 250) {
+  const timer = useRef<number | undefined>(undefined)
+  const pending = useRef<MatrixPatch>({})
+  const cb = useRef(onChange)
+  useLayoutEffect(() => {
+    cb.current = onChange
+  }, [onChange])
+  const flush = useCallback(() => {
+    window.clearTimeout(timer.current)
+    if (Object.keys(pending.current).length) cb.current(pending.current)
+    pending.current = {}
+  }, [])
+  useEffect(() => flush, [flush])
+  return useCallback(
+    (patch: MatrixPatch) => {
+      pending.current = { ...pending.current, ...patch }
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(flush, ms)
+    },
+    [flush, ms],
+  )
+}
+
+export type SendState = '' | 'sending' | 'ok' | 'fail'
+
+type Props = {
+  mx: MatrixSettings
+  onChange: (patch: MatrixPatch) => void
+  status: BleStatus
+  sent: SendState // invio di un testo alle altre matrici
+  sentKind: 'text' | 'draw'
+  onSend: (m: { text: string }) => void
+  onOpenDraw: () => void // vai alla scheda Disegna
+}
+
+// Scheda "Display": cosa mostra la matrice quando non arrivano segnali, e la luminosita'.
+export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpenDraw }: Props) {
   const [draft, setDraft] = useState(mx.text)
-  const [drawCols, setDrawCols] = useState(() => hexToCols(mx.draw))
-  const drawing = useRef(false) // mentre disegni non mi riallineo a quello che rimanda la matrice
-  const [erase, setErase] = useState(false) // matita o gomma
   const [bright, setBright] = useState(mx.bright)
   const [speed, setSpeed] = useState(mx.speed)
-  const [frame, setFrame] = useState(0)
-  const [now, setNow] = useState(() => new Date())
   const editing = useRef(false)
-  const timer = useRef<number | undefined>(undefined)
-  const pending = useRef<Partial<MatrixSettings>>({})
+  const later = useDebouncedChange(onChange)
+  const weatherSupported = mx.alt !== undefined // firmware con il meteo
 
   // se la matrice cambia da sola (tocco lungo, un altro telefono) mi allineo, ma non mentre scrivi
   useEffect(() => {
@@ -62,95 +136,41 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
   }, [mx.text])
   useEffect(() => setBright(mx.bright), [mx.bright])
   useEffect(() => setSpeed(mx.speed), [mx.speed])
-  useEffect(() => {
-    if (!drawing.current) setDrawCols(hexToCols(mx.draw))
-  }, [mx.draw])
 
-  // i cursori mandano il valore quando ti fermi, non a ogni pixel
-  const later = (patch: Partial<MatrixSettings>) => {
-    pending.current = { ...pending.current, ...patch }
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      onChange(pending.current)
-      pending.current = {}
-    }, 250)
-  }
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  const shownText = mx.mode === 'text' ? draft : ''
-  const textCols = useMemo(() => columns(shownText), [shownText])
-  const scrolls = textCols.length > COLS
-
-  // orologio (i due punti lampeggiano come sulla matrice) e scorrimento del testo
-  useEffect(() => {
-    if (mx.mode !== 'clock') return
-    const t = window.setInterval(() => setNow(new Date()), 500)
-    return () => window.clearInterval(t)
-  }, [mx.mode])
-  useEffect(() => {
-    if (mx.mode !== 'text' || !scrolls) return
-    setFrame(0)
-    const t = window.setInterval(() => setFrame((f) => f + 1), SCROLL_MS[speed - 1])
-    return () => window.clearInterval(t)
-  }, [mx.mode, scrolls, speed, textCols])
-
-  let cols: number[] = []
-  if (mx.mode === 'clock') {
-    const hh = String(now.getHours()).padStart(2, '0')
-    const mm = String(now.getMinutes()).padStart(2, '0')
-    cols = centered(columns(`${hh}${now.getSeconds() % 2 ? ' ' : ':'}${mm}`))
-  } else if (mx.mode === 'text') {
-    if (!scrolls) cols = centered(textCols)
-    else {
-      // entra da destra ed esce tutto a sinistra, poi ricomincia
-      const padded = [...Array(COLS).fill(0), ...textCols, ...Array(COLS).fill(0)]
-      const k = frame % (textCols.length + COLS)
-      cols = padded.slice(k, k + COLS)
-    }
-  }
-
+  const cols = useLiveCols({ ...mx, bright, speed }, mx.mode === 'text' ? draft : mx.text)
   const textChanged = draft !== mx.text || mx.mode !== 'text'
-
-  // disegno: la matrice si aggiorna mentre disegni (mando il disegno quando ti fermi un attimo)
-  const drawTimer = useRef<number | undefined>(undefined)
-  const changeDrawing = (next: number[]) => {
-    setDrawCols(next)
-    drawing.current = true
-    later({ mode: 'draw', draw: colsToHex(next) })
-    window.clearTimeout(drawTimer.current)
-    drawTimer.current = window.setTimeout(() => (drawing.current = false), 1500)
-  }
-  useEffect(() => () => window.clearTimeout(drawTimer.current), [])
-  const empty = drawCols.every((c) => c === 0)
+  const scrolls = columns(draft).length > COLS
   const canSend = status.mqtt && status.matrices !== 0 && sent !== 'sending'
   const textSent = sentKind === 'text' ? sent : ''
-  const drawSent = sentKind === 'draw' ? sent : ''
 
   return (
-    <section className="card matrix-card">
-      <h2>Matrice</h2>
-      {mx.mode === 'draw' ? <DrawEditor cols={drawCols} erase={erase} onChange={changeDrawing} /> : <MatrixPreview cols={cols} bright={bright} />}
+    <>
+      <section className="preview-hero">
+        <MatrixPreview cols={cols} bright={bright} className="large" />
+        <p className="hint center">{modeCaption(mx)}</p>
+      </section>
 
-      <div className="tabs four" role="tablist">
-        {MODES.map((m) => (
+      <div className="mode-grid" role="tablist" aria-label="Cosa mostra il display">
+        {MODES.filter((m) => m.id !== 'weather' || weatherSupported).map((m) => (
           <button
             key={m.id}
             role="tab"
             aria-selected={mx.mode === m.id}
-            className={mx.mode === m.id ? 'active' : ''}
-            onClick={() =>
-              onChange(
-                m.id === 'text' ? { mode: 'text', text: draft } : m.id === 'draw' ? { mode: 'draw', draw: colsToHex(drawCols) } : { mode: m.id },
-              )
-            }
+            className={'mode-tile' + (mx.mode === m.id ? ' active' : '')}
+            onClick={() => onChange(m.id === 'text' ? { mode: 'text', text: draft } : { mode: m.id })}
           >
+            <span className="mode-icon" aria-hidden="true">
+              {m.icon}
+            </span>
             {m.label}
           </button>
         ))}
       </div>
 
+      {mx.mode === 'weather' && <WeatherPanel mx={mx} onChange={onChange} />}
+
       {mx.mode === 'text' && (
-        <>
+        <section className="card">
           <form
             className="name-row"
             onSubmit={(e) => {
@@ -162,7 +182,7 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
             <input
               value={draft}
               placeholder="Scrivi qualcosa…"
-              aria-label="Testo della matrice"
+              aria-label="Testo del display"
               onFocus={() => (editing.current = true)}
               onBlur={() => (editing.current = false)}
               onChange={(e) => setDraft(clampBytes(e.target.value))}
@@ -171,11 +191,8 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
               Mostra
             </button>
           </form>
-          {draft.length === 0 && <p className="hint">Testo vuoto: la matrice resta spenta.</p>}
-          <button className="primary" disabled={!canSend || !draft.trim()} onClick={() => onSend({ text: draft.trim() })}>
-            {textSent === 'sending' ? 'Invio…' : 'Invia alle altre matrici'}
-          </button>
-          <p className={'hint' + (textSent === 'fail' ? ' warn' : '')}>{sendHint(status, textSent, 'text')}</p>
+          {draft.length === 0 && <p className="hint">Testo vuoto: il display resta spento.</p>}
+          <p className="hint">Scrivi &lt;3 per un cuore.</p>
           {scrolls && (
             <label>
               Velocità
@@ -191,63 +208,72 @@ export function MatrixCard({ mx, onChange, status, sent, sentKind, onSend }: Pro
               />
             </label>
           )}
-        </>
+          <button className="primary" disabled={!canSend || !draft.trim()} onClick={() => onSend({ text: draft.trim() })}>
+            {textSent === 'sending' ? 'Invio…' : 'Invia agli altri display'}
+          </button>
+          <p className={'hint' + (textSent === 'fail' ? ' warn' : '')}>{sendHint(status, textSent, 'text')}</p>
+        </section>
       )}
 
       {mx.mode === 'draw' && (
-        <>
-          <p className="hint">Tocca o trascina il dito sui LED: la tua matrice cambia mentre disegni. Per spegnerli usa la gomma.</p>
-          <div className="tabs" role="tablist" aria-label="Strumento">
-            <button role="tab" aria-selected={!erase} className={!erase ? 'active' : ''} onClick={() => setErase(false)}>
-              ✏️ Matita
-            </button>
-            <button role="tab" aria-selected={erase} className={erase ? 'active' : ''} onClick={() => setErase(true)}>
-              🧽 Gomma
-            </button>
-          </div>
-          <div className="button-row">
-            <button className="secondary" disabled={empty} onClick={() => changeDrawing(Array(32).fill(0))}>
-              Cancella
-            </button>
-            <button className="secondary" onClick={() => changeDrawing(drawCols.map((c) => ~c & 0xff))}>
-              Inverti
-            </button>
-          </div>
-          <button className="primary" disabled={!canSend || empty} onClick={() => onSend({ draw: colsToHex(drawCols) })}>
-            {drawSent === 'sending' ? 'Invio…' : 'Invia alle altre matrici'}
+        <section className="card">
+          <p className="hint">Il display mostra il tuo disegno. Per cambiarlo o mandarlo agli amici vai su Disegna.</p>
+          <button className="secondary" onClick={onOpenDraw}>
+            Apri Disegna
           </button>
-          <p className={'hint' + (drawSent === 'fail' ? ' warn' : '')}>{sendHint(status, drawSent, 'draw')}</p>
-        </>
+        </section>
+      )}
+
+      {mx.mode === 'off' && (
+        <section className="card">
+          <p className="hint">I segnali in arrivo si vedono lo stesso. Anche un tocco lungo sul cuore lo spegne e riaccende.</p>
+        </section>
       )}
 
       {mx.mode !== 'off' && (
-        <label>
-          Luminosità
-          <input
-            type="range"
-            min={0}
-            max={15}
-            value={bright}
-            onChange={(e) => {
-              setBright(+e.target.value)
-              later({ bright: +e.target.value })
-            }}
-          />
-        </label>
+        <section className="card">
+          <label>
+            Luminosità
+            <input
+              type="range"
+              min={0}
+              max={15}
+              value={bright}
+              onChange={(e) => {
+                setBright(+e.target.value)
+                later({ bright: +e.target.value })
+              }}
+            />
+          </label>
+        </section>
       )}
-      {mx.mode === 'off' && <p className="hint">I segnali in arrivo si vedono lo stesso. Anche un tocco lungo sulla matrice la spegne e riaccende.</p>}
-    </section>
+    </>
   )
 }
 
+function modeCaption(mx: MatrixSettings) {
+  switch (mx.mode) {
+    case 'clock':
+      return 'Orologio'
+    case 'weather':
+      return mx.wx && 'place' in mx.wx ? `Meteo di ${mx.wx.place}${mx.alt ? ', alternato all’orologio' : ''}` : 'Meteo: scegli la città'
+    case 'text':
+      return 'Il tuo testo'
+    case 'draw':
+      return 'Il tuo disegno'
+    default:
+      return 'Display spento'
+  }
+}
+
 // Riga sotto "Invia alle altre matrici", per il testo e per il disegno.
-function sendHint(st: BleStatus, sent: Props['sent'], kind: 'text' | 'draw') {
+export function sendHint(st: BleStatus, sent: SendState, kind: 'text' | 'draw') {
   const what = kind === 'text' ? 'Messaggio' : 'Disegno'
   if (sent === 'ok') return `${what} inviato!`
-  if (sent === 'fail') return `${what} non inviato: la matrice non è connessa a internet.`
-  if (!st.mqtt) return 'Per mandarlo alle altre serve la connessione a internet.'
-  if (st.matrices === 0) return 'Nessun’altra matrice online in questo momento.'
-  const who = st.matrices === undefined ? 'le altre matrici online' : st.matrices === 1 ? '1 matrice online' : `${st.matrices} matrici online`
+  if (sent === 'fail') return `${what} non inviato: il display non è connesso a internet.`
+  if (!st.mqtt) return 'Per mandarlo agli altri serve la connessione a internet.'
+  if (st.matrices === 0) return 'Nessun altro display online in questo momento.'
+  const who = st.matrices === undefined ? 'gli altri display online' : st.matrices === 1 ? '1 display online' : `${st.matrices} display online`
   return kind === 'text'
     ? `Lo ricevono ${who}: segnale, poi “${st.name}: testo” scorre 3 volte.`
     : `Lo ricevono ${who}: segnale, poi il tuo nome e il disegno per 10 secondi.`

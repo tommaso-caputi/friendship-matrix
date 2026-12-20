@@ -202,7 +202,7 @@ void bleNotifyIncoming(const char *name, const char *text, const char *draw) {
 void bleBegin() {
   rxQueue = xQueueCreate(6, CMD_MAX);
   char name[24];
-  snprintf(name, sizeof(name), "Matrice %s", S.id);
+  snprintf(name, sizeof(name), "Display %s", S.id);
   BLEDevice::init(name);
   BLEDevice::setMTU(185);
   server = BLEDevice::createServer();

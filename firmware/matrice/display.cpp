@@ -143,7 +143,7 @@ static void screenSetup() {
   oled.setCursor(0, 29);
   oled.print("e collega via BT:");
   char buf[24];
-  snprintf(buf, sizeof(buf), "Matrice %s", S.id);
+  snprintf(buf, sizeof(buf), "Display %s", S.id);
   textCentered(buf, 46, 1);
   if (S.bleClient) textCentered("[ app collegata ]", 56, 1);
 }
@@ -283,7 +283,7 @@ static void screenOverlay() {
       textCentered("tocco non inviato", 34, 1);
       break;
     case Overlay::DeskToggle:
-      textCentered(S.overlayValue ? "Matrice accesa" : "Matrice spenta", 26, 1);
+      textCentered(S.overlayValue ? "Display acceso" : "Display spento", 26, 1);
       break;
     case Overlay::ResetHint:
       textCentered("Tieni premuto per", 12, 1);

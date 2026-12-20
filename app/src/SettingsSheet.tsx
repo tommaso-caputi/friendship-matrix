@@ -42,7 +42,7 @@ export function SettingsSheet({ currentName, onRename, currentSsid, nets, scanni
         <div className="grabber" />
         <h2>Impostazioni</h2>
 
-        <h3>Nome della matrice</h3>
+        <h3>Nome del display</h3>
         <form
           className="name-row"
           onSubmit={(e) => {
@@ -56,7 +56,7 @@ export function SettingsSheet({ currentName, onRename, currentSsid, nets, scanni
             value={name}
             maxLength={NAME_MAX}
             placeholder="es. Tommaso"
-            aria-label="Nome della matrice"
+            aria-label="Nome del display"
             onChange={(e) => {
               setName(cleanName(e.target.value))
               setRenamed(false)
@@ -68,12 +68,12 @@ export function SettingsSheet({ currentName, onRename, currentSsid, nets, scanni
         </form>
         <p className="hint">
           {renamed && newName === currentName
-            ? '✓ Nome salvato: lo vedono già tutti, lampade e matrici del gruppo.'
-            : 'Compare sulle lampade e sulle matrici degli amici quando tocchi il cuore (“... ti pensa”), max 10 lettere.'}
+            ? '✓ Nome salvato: lo vedono già tutti, lampade e display del gruppo.'
+            : 'Compare sulle lampade e sui display degli amici quando tocchi il cuore (“... ti pensa”), max 10 lettere.'}
         </p>
 
         <h3>WiFi</h3>
-        <p className="hint">La matrice salva questi dati, si riavvia e si collega alla rete.</p>
+        <p className="hint">Il display salva questi dati, si riavvia e si collega alla rete.</p>
 
         <label>
           Nome della rete (SSID)
@@ -81,7 +81,7 @@ export function SettingsSheet({ currentName, onRename, currentSsid, nets, scanni
         </label>
 
         <button className="ghost left" disabled={scanning} onClick={onScan}>
-          {scanning ? 'Cerco le reti…' : 'Cerca le reti vicine alla matrice'}
+          {scanning ? 'Cerco le reti…' : 'Cerca le reti vicine al display'}
         </button>
         {nets && (
           <ul className="nets">
@@ -112,7 +112,7 @@ export function SettingsSheet({ currentName, onRename, currentSsid, nets, scanni
         {pass.length > 0 && pass.length < 8 && <p className="hint warn">Le password WiFi hanno almeno 8 caratteri.</p>}
 
         <button className="primary" disabled={!valid} onClick={() => onSave(ssid.trim(), pass)}>
-          Salva e riavvia la matrice
+          Salva e riavvia il display
         </button>
       </div>
     </div>

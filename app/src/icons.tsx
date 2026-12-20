@@ -62,3 +62,46 @@ export function HelpIcon() {
     </svg>
   )
 }
+
+// ---------- barra delle schede ----------
+export function HomeIcon() {
+  return (
+    <svg {...svgProps} width="24" height="24">
+      <path d="M12 20.5s-7-4.3-9.3-8.7C1.1 8.7 2.9 4.5 6.6 4.5c2 0 3.6 1.1 5.4 3.1 1.8-2 3.4-3.1 5.4-3.1 3.7 0 5.5 4.2 3.9 7.3-2.3 4.4-9.3 8.7-9.3 8.7z" />
+    </svg>
+  )
+}
+
+export function MatrixIcon() {
+  return (
+    <svg {...svgProps} width="24" height="24">
+      <rect x="2" y="7" width="20" height="10" rx="2" />
+      {[6, 10, 14, 18].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="10.5" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx={x} cy="13.5" r="0.9" fill="currentColor" stroke="none" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+export function PencilIcon() {
+  return (
+    <svg {...svgProps} width="24" height="24">
+      <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
+  )
+}
+
+export function ListIcon() {
+  return (
+    <svg {...svgProps} width="24" height="24">
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <circle cx="4.5" cy="6" r="1" fill="currentColor" />
+      <circle cx="4.5" cy="12" r="1" fill="currentColor" />
+      <circle cx="4.5" cy="18" r="1" fill="currentColor" />
+    </svg>
+  )
+}

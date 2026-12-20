@@ -18,7 +18,7 @@ Custodia stampata in 3D, collegamenti e montaggio: **[hardware/matrice.md](hardw
 
 Quando arriva un segnale la **matrice** fa lampeggiare una cornice, fa battere un cuore e poi scorre "Tommaso ti pensa ♥";
 l'**OLED** fa un'animazione (cuore che batte, poi il nome) e, se l'app è collegata, la fa anche l'app.
-Il resto del tempo la matrice mostra l'**orologio**, un **testo** scelto dall'app o resta spenta.
+Il resto del tempo la matrice mostra l'**orologio**, il **meteo** (icona + temperatura della città scelta nell'app, da [Open-Meteo](https://open-meteo.com), aggiornato ogni 15 minuti, volendo alternato all'orologio), un **testo**, un **disegno** o resta spenta.
 Il display mostra: nome della matrice, l'icona del **Bluetooth** (con una piccola x se l'app non è collegata) e quella del **WiFi** (archi = segnale, barrata = non connessa, archi che si accendono in sequenza = si sta connettendo), quante altre matrici sono online, chi ti ha toccato per ultimo e quanto tempo fa.
 La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge via Bluetooth o via internet.
 
@@ -44,7 +44,7 @@ OLED e TTP223: VCC → 3V3, GND → GND. Matrice: VCC → **5V** (USB), GND → 
 
 ## Configurare il WiFi (dall'app, via Bluetooth)
 
-1. Al primo avvio il display mostra `Configura il WiFi` e il nome Bluetooth `Matrice xxxxxx`.
+1. Al primo avvio il display mostra `Configura il WiFi` e il nome Bluetooth `Display xxxxxx`.
 2. Apri l'app (su iPhone **dentro Bluefy**, su Mac/Android con Chrome) → scheda **Bluetooth** → *Collegati alla matrice*.
 3. *Impostazioni WiFi* → rete e password → *Salva e riavvia la matrice*. La matrice si riavvia e l'app si ricollega da sola mostrando se il WiFi funziona.
 
