@@ -5,6 +5,11 @@ def T(rot_rows, t):
     M=np.eye(4); M[:3,:3]=np.array(rot_rows,float).T; M[:3,3]=t; return M
 corpo=L('custodia/corpo.stl'); cop=L('custodia/coperchio.stl')
 so=L('custodia/staffa_oled.stl'); st=L('custodia/staffa_touch.stl')
+# frame di riferimento degli script (quello dei vecchi STL): corpo con il fronte a y -29.7,
+# staffe con lo stesso angolo dei bound di prima (gli STL finali sono traslati)
+corpo.apply_translation([0,-29.7-corpo.bounds[0,1],0])
+so.apply_translation([-21.65-so.bounds[0,0],-14.57-so.bounds[0,1],0])
+st.apply_translation([-15.5-st.bounds[0,0],-8.15-st.bounds[0,1],0])
 oled=L('componenti/oled.stl'); touch=L('componenti/touch.stl'); mx=L('componenti/matrice.stl')
 FLIP=[[1,0,0],[0,-1,0],[0,0,-1]]
 # coperchio.stl -> corpo frame
@@ -13,6 +18,11 @@ LID=T(FLIP,[tx,ty,40.8])
 # sc1 world -> coperchio.stl frame: subtract (0,66,0) then (1.41,28.6) -> exact from bounds
 SC1=np.eye(4); SC1[:3,3]=[cop.bounds[0,0]+82.4, -66+cop.bounds[0,1], 0]
 def hole_xy(m, z, dmin, dmax):
+    for zz in (z,1.5,2.5):   # il foro va cercato dove e' cilindrico (sotto c'e' lo svaso/smusso)
+        h=_hole_xy(m,zz,dmin,dmax)
+        if len(h)>=2: return h
+    raise ValueError('fori della staffa non trovati')
+def _hole_xy(m, z, dmin, dmax):
     sec=m.section(plane_origin=[0,0,z],plane_normal=[0,0,1]); p,_=sec.to_2D(to_2D=np.eye(4)); out=[]
     for poly in p.polygons_full:
         for ring in list(poly.interiors):
@@ -44,12 +54,13 @@ if __name__=='__main__':
         b=m.copy(); b.apply_transform(M); print(k, b.bounds.round(2).tolist())
 
 # ---- ESP32-C3 Super Mini semplificato (manca il modello vero) ----
+# montato con la USB verso il BASSO: connettore appoggiato al fondo (z 2.4), componenti sotto, pettini sopra
 def box(x0,x1,y0,y1,z0,z1):
     b=trimesh.creation.box(extents=[x1-x0,y1-y0,z1-z0]); b.apply_translation([(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]); return b
-YB=19.1; PCB=(3.9,4.9)
+YB=19.1; FLOOR=2.4; PCB=(FLOOR+3.2,FLOOR+4.2)
 c3_pcb=box(-9,9,YB-22.52,YB,*PCB)
-c3_usb=box(-4.47,4.47,YB-5.3,YB+2,PCB[1],PCB[1]+3.2)
-c3_chip=trimesh.util.concatenate([box(-2.6,2.6,3,8.2,PCB[1],PCB[1]+0.9), box(-1.5,1.5,-2.5,0.5,PCB[1],PCB[1]+0.8)])
+c3_usb=box(-4.47,4.47,YB-5.3,YB+2,FLOOR,PCB[0])
+c3_chip=trimesh.util.concatenate([box(-2.6,2.6,3,8.2,PCB[0]-0.9,PCB[0]), box(-1.5,1.5,-2.5,0.5,PCB[0]-0.8,PCB[0])])
 hdr=[];pins=[]
 for sx in (-7.62,7.62):
     hdr.append(box(sx-1.27,sx+1.27,YB-22.52+0.6,YB-22.52+0.6+20.32,PCB[1],PCB[1]+2.5))
@@ -65,7 +76,7 @@ def screw_pan(L=6):   # testa bombata, asse z, punta verso -z, sotto testa a z=0
     h=trimesh.creation.cylinder(radius=2.75,height=2.0); h.apply_translation([0,0,1.0])
     s=trimesh.creation.cylinder(radius=1.5,height=L); s.apply_translation([0,0,-L/2])
     return trimesh.util.concatenate([h,s])
-def screw_csk(L=10):  # svasata: testa a filo z=0, verso -z
+def screw_csk(L=8):  # svasata: testa a filo z=0, verso -z
     h=trimesh.creation.cone(radius=3.0,height=1.7); h.apply_transform(np.diag([1,1,-1,1.])); h.invert()
     cap=trimesh.creation.cylinder(radius=3.0,height=0.05); cap.apply_translation([0,0,0])
     s=trimesh.creation.cylinder(radius=1.5,height=L-1.7); s.apply_translation([0,0,-1.7-(L-1.7)/2])

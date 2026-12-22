@@ -36,12 +36,12 @@ p1=asm.LID[:3,3]+asm.LID[:3,:3]@cl
 STEPS=[  # (inizio, fine, didascalia)
  (0,3,'Friendship matrix: come si monta'),
  (3,8,'1. La matrice si cala dall\'alto nella sede davanti\n    (i denti entrano nella fessura tra LED e scheda)'),
- (8,12.5,'2. L\'ESP32-C3 entra inclinato nella culla,\n    la USB-C nel foro sul retro'),
+ (8,12.5,'2. L\'ESP32-C3, con la USB in giù, entra inclinato\n    nella culla: la USB-C nel foro sul retro'),
  (12.5,15,'3. Il coperchio, girato: sotto vanno le due staffe'),
  (15,21,'4. L\'OLED entra a scatto nella staffa,\n    poi la staffa si avvita sotto il coperchio (2 viti M3x6)'),
  (21,27,'5. Lo stesso per il touch TTP223, che finisce sotto il cuore'),
  (27,32.5,'6. Si gira il coperchio e si chiude:\n    la barra davanti tiene ferma la matrice'),
- (32.5,36,'7. Quattro viti M3 svasate'),
+ (32.5,36,'7. Quattro viti M3x8 svasate'),
  (36,46,'Fatto!'),
 ]
 TOTAL=46
@@ -52,7 +52,7 @@ def scene(t):
     s=seg(t,3.3,6.8); W['matrice']=tr(0,0,60*(1-s))@P['matrice'][1]; vis['matrice']=t>=3
     # C3: inclinato 8 gradi, scende e poi si raddrizza scivolando verso il retro
     s1=seg(t,8.3,10.6); s2=seg(t,10.6,12)
-    A=tr(0,-6*(1-s2),45*(1-s1))@rot((1,0,0),8*(1-s2),(0,19.1,4.9))
+    A=tr(0,-6*(1-s2),45*(1-s1))@rot((1,0,0),8*(1-s2),(0,asm.YB,asm.PCB[0]))
     for k in asm.C3: W[k]=A; vis[k]=t>=8
     # coperchio: accanto, poi si gira
     sf=seg(t,27.3,31.5); ang=180*sf

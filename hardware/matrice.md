@@ -6,18 +6,16 @@ Una scatolina stampata in 3D con
 - **sopra**: l'OLED 0,96" (SSD1306, scheda 26 x 26) con le informazioni
   e un **cuore inciso**: sotto c'è il TTP223 (modulo HW-763 da 14 x 11 x 1 mm), si tocca il cuore.
   Tutti e due entrano **a scatto** in una staffa (ripiani sotto la scheda, linguette con dentino sopra); la staffa poi si avvita
-  sotto il coperchio (due colonnine, 2 viti M3 x 6) e preme il componente contro la plastica;
+  sotto il coperchio (due colonnine, 2 viti M3 x 6 o x 8) e preme il componente contro la plastica;
 - **dietro**: la USB-C dell'ESP32-C3 Super Mini (alimenta tutto).
 
-Misure esterne: **164,8 x 51,3 x 40,8 mm**. File in `custodia/`.
+Misure esterne: **164,8 x 51,3 x 40,8 mm**. STL definitivi in `custodia/`, render e video del montaggio in `render/`.
 
-![montata](custodia/anteprima_fronte.png)
-In giallo nelle anteprime: lo spazio lasciato per i pin e i fili saldati.
-
-![interno](custodia/anteprima_interno.png)
-![staffe](custodia/anteprima_staffe.png)
-![staffa OLED](custodia/anteprima_staffa_oled.png)
-![staffa touch](custodia/anteprima_staffa_touch.png)
+![montata](render/assemblato_fronte.png)
+![retro](render/assemblato_retro.png)
+![esploso](render/esploso.png)
+![interno](render/interno.png)
+![sotto il coperchio](render/coperchio_sotto.png)
 
 ## Cosa fa
 
@@ -55,45 +53,29 @@ In giallo nelle anteprime: lo spazio lasciato per i pin e i fili saldati.
 
 ## Stampa
 
-`custodia/custodia.py` genera `corpo.stl`, `coperchio.stl` e `staffe.stl` (già orientati per la stampa) e le anteprime.
+Gli STL in `custodia/` sono le **versioni definitive** (provate stampate, già orientati per la stampa). Si modificano
+direttamente gli STL: lo script `custodia.py` non c'è più.
 
 | Pezzo | Come | Note |
 |---|---|---|
-| `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero (la finestra è aperta). La finestra resta aperta in alto: la barra superiore è sul coperchio. |
+| `corpo.stl` | fondo sul piatto, **senza supporti** | colore libero. La finestra resta aperta in alto: la barra superiore è sul coperchio. Dentro: culla del C3 e foro USB-C sul retro, in basso. |
 | `coperchio.stl` | già girato (faccia superiore sul piatto), **senza supporti** | colore libero. La faccia sul piatto è quella che si vede: su piatto liscio/testurizzato viene pulita. |
-| `staffe.stl` | base sul piatto, linguette in su, **senza supporti** | le due staffe (OLED e touch). Meglio **PETG** se ce l'hai (le linguette flettono meglio), va bene anche il PLA. Stampale per prime: in 20 minuti provi l'incastro con i componenti veri. |
+| `staffa_oled.stl`, `staffa_touch.stl` | base sul piatto, linguette in su, **senza supporti** | meglio **PETG** se ce l'hai (le linguette flettono meglio), va bene anche il PLA. |
 
-Impostazioni: layer 0,2 mm, 3 perimetri, riempimento 15–20 %. 
-Viteria: **4 viti M3 x 8–10 mm a testa svasata** per il coperchio + **4 viti M3 x 6 a testa bombata/cilindrica** per le staffe
-(autofilettanti per plastica, o normali M3: il foro da 2,5 mm si filetta da solo; non usare viti più lunghe di 6 mm nelle staffe, buchierebbero il coperchio).
+Impostazioni: layer 0,2 mm, 3 perimetri, riempimento 15–20 %.
+Viteria: **4 viti M3 x 8 a testa svasata** per il coperchio (fori davanti profondi 8,5 mm) + **4 viti M3 x 6 (o x 8) a testa bombata** per le staffe.
 Opzionale: 4 gommini adesivi da 8 mm sotto (ci sono gli incavi).
 
-**Controlli automatici** (ogni volta che rigeneri): oltre a controllare che pezzi e componenti non si tocchino, lo script
-- **calcola le linguette a scatto** (trave a sbalzo: deformazione, forza per inserire la scheda) e segnala quelle che si
-  romperebbero con il materiale scelto (`MATERIALE = "PLA"` o `"PETG"`). La linguetta da 1 mm che si è rotta era all'1,7%,
-  quasi il doppio di quanto regge il PLA stampato in piedi (~1%): conta soprattutto la lunghezza, non lo spessore;
-- **simula il montaggio** nell'ordine della guida: C3 inclinata nella culla, matrice dall'alto, staffe sotto il coperchio,
-  coperchio che si chiude (con i denti che entrano nella fessura della matrice), e segnala dove qualcosa urta.
-
-**Consiglio**: quando arrivano i pezzi, misura e controlla in cima a `custodia.py` le righe segnate `<-- MISURA`
-(spessore della matrice `MX_D`, vetro dell'OLED, scheda dell'OLED `OLED_BOARD`, modulo TTP223 `TOUCH_MOD`, dimensioni del C3), rigenera e stampa prima il **coperchio** (meno di un'ora):
-è il pezzo con gli incastri più precisi.
-
-```bash
-cd hardware/custodia
-python3 -m venv .venv && .venv/bin/pip install manifold3d numpy trimesh matplotlib
-.venv/bin/python custodia.py     # controlla anche che i componenti non tocchino la plastica
-```
+Render dei pezzi e sezioni degli incastri: `render/pezzo_*.png`, `render/sezione_*.png`. Gli script che li rigenerano dagli STL
+sono in `render/script` (vedi `LEGGIMI.md` lì dentro).
 
 ## Modelli 3D dei componenti
 
-In `componenti/` ci sono i modelli di **OLED**, **TTP223** e **matrice** (`oled.stl`, `touch.stl`, `matrice.stl`) e tutti e tre
-a colori in `componenti.glb` (si apre con Quick Look sul Mac, o in Blender/PrusaSlicer). Li genera `componenti/componenti.py`
-con le **stesse misure** di `custodia.py`: se cambi una misura lì, rigenera anche questi. Origine al centro, faccia utile
-(vetro, piazzola, LED) verso l'alto. Lo spessore misurato del **PCB della matrice è 1,00 mm**, senza saldature.
+In `componenti/` ci sono i modelli di **OLED**, **TTP223** e **matrice** (`oled.stl`, `touch.stl`, `matrice.stl`), usati per i render.
+Lo spessore misurato del **PCB della matrice è 1,00 mm**, senza saldature.
 Nel modello, i blocchi LED sono profondi 7,00 mm e la faccia anteriore del PCB è a 11,00 mm dal piano dei LED.
 Nello spazio di 4,00 mm fra blocchi e PCB ci sono gli zoccoli e i MAX7219: non è tutto disponibile per gli incastri.
-Il pettine d'ingresso è a 90 gradi. Dettagli minori (componenti SMD, flat dell'OLED) sono indicativi.
+Il pettine d'ingresso è a 90 gradi.
 
 ### Incastro della matrice — revisione per PCB da 1 mm
 
@@ -115,18 +97,7 @@ nell'assieme, non un bloccaggio fisico senza gioco.
 Prima di stampare, verifica che gli STL siano quelli della revisione aggiornata: la versione precedente
 ha denti da 2,40 mm e una luce verticale di 32,00 mm. Prova il montaggio senza forzare prima di serrare le viti.
 
-![matrice](componenti/anteprima_matrice.png)
-![oled](componenti/anteprima_oled.png)
-![touch](componenti/anteprima_touch.png)
-
-## File STEP (per i programmi CAD)
-
-In `step/` ci sono i file **STEP** da aprire in SolidWorks, Fusion, FreeCAD, Onshape...: `montaggio.step` (tutto montato,
-con nomi e colori), i pezzi da stampare in posizione di montaggio (`corpo`, `coperchio`, `staffa_oled`, `staffa_touch`),
-e i componenti da soli (`matrice`, `oled`, `touch`). Li genera `step/esporta_step.py` partendo dagli stessi
-pezzi degli STL: le facce piane sono facce vere, le superfici curve (fori, angoli arrotondati) restano a faccette. Vanno bene
-per misurare, controllare interferenze e incastri, non per modificare i pezzi come feature: le modifiche si fanno in
-`custodia.py`. Servono `cadquery-ocp` oltre alle librerie di `custodia.py`.
+![sezione matrice](render/sezione_matrice.png)
 
 ## Montaggio
 
@@ -140,27 +111,27 @@ per misurare, controllare interferenze e incastri, non per modificare i pezzi co
    del coperchio entra nella fessura di sopra. Allinea i LED a filo del frontale: deve restare un piccolo gioco.
    Controlla che i fermi posteriori passino tra le saldature. Se il coperchio non appoggia sul corpo,
    non usare le viti per forzarlo: verifica la posizione dei blocchi LED, le saldature e le quote dell'incastro.
-   Il video `custodia/montaggio.mp4` (generato da `custodia/video.py`) mostra tutto il montaggio, nell'ordine di questa guida.
-4. **ESP32-C3**: salda i due pettini con i **pin verso l'alto** (plastica sopra la scheda): sotto sporgono solo le saldature,
-   che passano tra i binari della culla. I fili si saldano in cima ai pin (con guaina termorestringente): sopra ci sono 22 mm liberi.
-   Metti la scheda nella culla sul fondo, USB-C verso il foro dietro. Prova a infilare il cavo prima di incollarlo.
+   Il video `render/montaggio.mp4` mostra tutto il montaggio, nell'ordine di questa guida.
+4. **ESP32-C3**: va montato **a testa in giù**, con la **USB-C e i componenti verso il basso**: il connettore appoggia sul fondo
+   e la scheda sta tra i due binari della culla, con il fermo davanti. Salda i due pettini con i **pin verso l'alto** (dalla parte
+   senza componenti): i fili si saldano in cima ai pin (con guaina termorestringente). Cala la scheda leggermente inclinata,
+   infila la USB-C nel foro in basso sul retro e abbassala nella culla. Prova a infilare il cavo prima di chiudere.
 5. **OLED**: i 4 pin restano sul retro (verso il basso): salda i fili in cima ai pin, con la guaina; sotto la tacca della staffa ci sono 25 mm liberi.
    Spingi la scheda nella sua staffa, vetro verso l'alto e pin verso la **tacca**, finché le 4 linguette
    agli angoli scattano sopra il bordo (le linguette ora sono più lunghe e rinforzate alla base). Poi appoggia il tutto sotto il coperchio (il vetro entra nella sua tasca) e avvita la staffa
-   con 2 viti M3 x 6. Niente colla. Se l'incastro è troppo duro o troppo lasco, cambia `CLIP_GAP` o `CLIP_LIP` in `custodia.py`.
+   con 2 viti M3 x 6. Niente colla.
 6. **TTP223**: il modulo ha solo 3 fori (GND, I/O, VCC): infila i fili **dalla parte dei componenti** e salda; sul lato della piazzola
    le saldature restano in un incavo del coperchio (tagliale corte). Sotto la tacca ci sono 25 mm liberi per i fili.
    Un pezzetto di biadesivo sottile sulla piazzola la tiene ben appoggiata alla plastica. Spingi il modulo nella sua staffa con la **piazzola del sensore verso l'alto**
    e i **pin verso l'OLED** (dalla parte senza fermo, sopra la tacca): le 2 linguette scattano sui lati lunghi. Avvita la staffa sotto il cuore.
-   Sente il dito attraverso 1,6 mm di plastica; se è poco sensibile, sul modulo c'è il pad "A" per aumentare la sensibilità
-   (oppure abbassa `TOUCH_SKIN` a 1.2).
-7. Condensatore sulla matrice, chiudi con le 4 viti.
+   Sente il dito attraverso 1,6 mm di plastica (provato); se è poco sensibile, sul modulo c'è il pad "A" per aumentare la sensibilità.
+7. Condensatore sulla matrice, chiudi con le 4 viti M3 x 8 svasate.
 
 ## Da comprare
 
 - 2 matrici MAX7219 4 in 1 (meglio 3, una di scorta)
 - 2 ESP32-C3 Super Mini (quelle che hai servono alle lampade) e almeno 1 OLED 0,96" (ne hai 3: 2 vanno alle lampade)
-- viti M3 svasate (x 8–10 mm) e M3 x 6 a testa bombata, gommini (opzionali)
+- viti M3 x 8 svasate e M3 x 6 a testa bombata, gommini (opzionali)
 - filamento PLA
 - opzionale: plexiglass fumé 2 mm (una lastrina 130 x 34 per scatola, si taglia da un foglio A5)
 
