@@ -34,6 +34,7 @@
 // prova GENERIC_HW, PAROLA_HW o ICSTATION_HW.
 #define MX_HW_TYPE MD_MAX72XX::FC16_HW
 #define MX_DEVICES 4    // moduli 8x8 in fila
+#define MX_FLIP 1       // 1 = matrice montata capovolta nella custodia: ruota tutto di 180 gradi
 #define MX_TEXT_MAX 60  // lunghezza massima del testo scelto dall'app
 
 // ---------- Comportamento ----------

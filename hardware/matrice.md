@@ -31,7 +31,7 @@ Misure esterne: **164,8 x 51,3 x 40,8 mm**. STL definitivi in `custodia/`, rende
 
 | Componente | Pin | ESP32-C3 |
 |---|---|---|
-| Matrice | VCC | **5V** (non 3V3) |
+| Matrice | VCC | **3V3** (non 5V: vedi sotto) |
 | | GND | GND |
 | | DIN | 10 |
 | | CS | 3 |
@@ -42,13 +42,16 @@ Misure esterne: **164,8 x 51,3 x 40,8 mm**. STL definitivi in `custodia/`, rende
 | | I/O | 5 |
 
 - Un **condensatore elettrolitico da 220–470 µF** (li hai) tra VCC e GND della matrice, vicino al connettore: assorbe i picchi quando si accende tutta.
-- **Diodo obbligatorio** (provato il 9/12/2026): con VCC a 5 V il primo modulo funziona ma gli altri tre restano accesi
-  a tutta luminosità e non rispondono, perché CLK e CS a 3,3 V non bastano al MAX7219 a 5 V. Con VCC a 3,3 V va tutto.
-  Soluzione: diodo **1N4007 o 1N5408** (non Schottky) in serie sul VCC della matrice, striscia verso la matrice (~4,3 V);
-  condensatore dopo il diodo, lato matrice. Non lasciare la matrice sul 3V3: il regolatore del C3 non regge anche il WiFi.
+- **Matrice sul 3V3** (scelta definitiva): con VCC a 5 V il primo modulo funziona ma gli altri tre restano accesi
+  a tutta luminosità e non rispondono, perché CLK e CS a 3,3 V non bastano al MAX7219 a 5 V (provato il 9/12/2026).
+  A 3,3 V va tutto, nessun riavvio nelle prove. Il regolatore del C3 alimenta così matrice + WiFi: tieni la luminosità
+  bassa/media; se il C3 si riavvia quando la matrice è molto accesa, abbassa la luminosità (oppure, in alternativa,
+  diodo 1N4007/1N5408 in serie dal 5V, striscia verso la matrice, ~4,3 V).
 - **Debug**: `firmware/debug_matrice/debug_matrice.ino` prova solo la matrice (LED, ordine dei moduli, orientamento, tipo di modulo, alimentazione): menu nel Monitor seriale (1 tutti accesi, 2 tutti spenti, 3–8 test, 9 reinizializza).
 - Consumo: con luminosità bassa/media e testo, 100–300 mA. Va bene qualsiasi caricatore USB.
-- Se il testo esce a specchio, sottosopra o mescolato tra i moduli: in `config.h` cambia `MX_HW_TYPE`
+- **Matrice capovolta**: nella custodia la matrice è montata girata di 180°, e il firmware la ruota (`MX_FLIP 1` in
+  `config.h`). Se la monti dritta (per esempio sul tavolo per le prove), metti `MX_FLIP 0`.
+- Se il testo esce a specchio, sottosopra o mescolato tra i moduli (con `MX_FLIP` giusto): in `config.h` cambia `MX_HW_TYPE`
   (`FC16_HW` → `GENERIC_HW`, `PAROLA_HW` o `ICSTATION_HW`).
 
 ## Stampa
@@ -135,4 +138,3 @@ ha denti da 2,40 mm e una luce verticale di 32,00 mm. Prova il montaggio senza f
 - filamento PLA
 - opzionale: plexiglass fumé 2 mm (una lastrina 130 x 34 per scatola, si taglia da un foglio A5)
 
-- **2 diodi 1N4007 o 1N5408** (uno per matrice, obbligatori: vedi Collegamenti)

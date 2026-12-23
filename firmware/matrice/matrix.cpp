@@ -110,11 +110,32 @@ static void prepare(const char *src, char *dst, size_t n) {
   dst[j] = 0;
 }
 
-// ---------- disegno diretto (animazioni) ----------
-// x = 0 a sinistra, y = 0 in alto. La libreria numera le colonne da destra.
+// ---------- disegno diretto ----------
+// Tutto quello che si vede passa da px(): animazioni, orologio, testo, meteo, disegni.
+// x = 0 a sinistra, y = 0 in alto (come la vede chi guarda). La libreria numera le colonne da destra.
+// Con MX_FLIP la matrice e' montata capovolta: ruoto di 180 gradi qui e basta.
+// (Per questo il testo non usa le animazioni di MD_Parola: il suo ribaltamento sinistra-destra
+// non funziona con lo scorrimento.)
 static void px(int x, int y) {
   if (x < 0 || x >= COLS || y < 0 || y > 7) return;
+#if MX_FLIP
+  x = COLS - 1 - x;
+  y = 7 - y;
+#endif
   mx->setPoint(y, COLS - 1 - x, true);
+}
+
+static int drawText(int x, const char *s, bool draw);
+
+// Testo che scorre da destra a sinistra: entra dal bordo destro ed esce tutto a sinistra.
+static const char *scrollMsg = "";
+static int scrollX = 0, scrollW = 0;
+static uint32_t scrollLast = 0;
+static void scrollStart(const char *s) {
+  scrollMsg = s;
+  scrollW = drawText(0, s, false);
+  scrollX = COLS;
+  scrollLast = millis() - 1000;  // il primo passo subito
 }
 
 static void sprite(const char *const rows[], uint8_t h, int x0, int y0) {
@@ -154,6 +175,24 @@ static void showCols(const uint8_t cols[32]) {
   frameEnd();
 }
 
+// Un passo dello scorrimento; ritorna true quando il testo e' uscito tutto (come displayAnimate di Parola).
+static bool scrollStep() {
+  uint32_t now = millis();
+  if (now - scrollLast < scrollDelay()) return false;
+  scrollLast = now;
+  frameBegin();
+  drawText(scrollX, scrollMsg, true);
+  frameEnd();
+  return --scrollX < -scrollW;
+}
+
+// Testo fermo e centrato.
+static void printStatic(const char *s) {
+  frameBegin();
+  drawText((COLS - drawText(0, s, false)) / 2, s, true);
+  frameEnd();
+}
+
 static void border() {
   for (int x = 0; x < COLS; x++) px(x, 0), px(x, 7);
   for (int y = 1; y < 7; y++) px(0, y), px(COLS - 1, y);
@@ -182,12 +221,12 @@ static bool updateIncoming(uint32_t t) {
       fxScroll = true;
       P.setIntensity(bright < 6 ? 6 : bright);
       P.displayClear();
-      P.displayText(fxMsg, PA_LEFT, scrollDelay(), 0, PA_SCROLL_LEFT, PA_SCROLL_LEFT);
+      scrollStart(fxMsg);
     }
     if (fxDrawStart) {  // 4) il disegno arrivato, per qualche secondo
       return t - fxDrawStart < DRAW_SHOW_MS;
     }
-    if (!P.displayAnimate()) return true;
+    if (!scrollStep()) return true;
     if (--fxRepeats == 0) {
       if (!fxHasDraw) return false;
       fxDrawStart = t ? t : 1;
@@ -195,7 +234,7 @@ static bool updateIncoming(uint32_t t) {
       showCols(fxDraw);
       return true;
     }
-    P.displayReset();  // un altro giro
+    scrollStart(fxMsg);  // un altro giro
     return true;
   }
 
@@ -236,12 +275,6 @@ static bool updateSent(uint32_t t) {
 }
 
 // ---------- modalita' normale ----------
-
-static void printStatic(const char *s) {
-  P.displayText((char *)s, PA_CENTER, 0, 0, PA_PRINT, PA_NO_EFFECT);
-  for (int i = 0; i < 50 && !P.displayAnimate(); i++) {
-  }
-}
 
 static void updateClock(bool force) {
   static char clock[8];
@@ -401,11 +434,11 @@ static void updateMode() {
     dirty = false;
     prepare(text, shown, sizeof(shown));
     P.displayClear();
-    scrolling = P.getTextColumns(shown) > COLS;
-    if (scrolling) P.displayText(shown, PA_LEFT, scrollDelay(), 0, PA_SCROLL_LEFT, PA_SCROLL_LEFT);
+    scrolling = drawText(0, shown, false) > COLS;
+    if (scrolling) scrollStart(shown);
     else printStatic(shown);
   }
-  if (scrolling && P.displayAnimate()) P.displayReset();
+  if (scrolling && scrollStep()) scrollStart(shown);
 }
 
 // ---------- interfaccia ----------
