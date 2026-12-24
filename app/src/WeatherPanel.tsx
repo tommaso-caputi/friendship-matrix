@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { MatrixPatch, MatrixSettings, WeatherPlace } from './ble'
 import { currentPlace, hasData, searchPlaces, weatherLabel, type PlaceResult } from './weather'
 import { timeAgo } from './time'
+import { WeatherValues } from './WeatherValues'
 
 type Props = {
   mx: MatrixSettings
@@ -9,7 +10,8 @@ type Props = {
 }
 
 // Modalita' Meteo: citta' (ricerca o posizione del telefono), dato attuale, alternanza con l'orologio.
-// Il meteo lo scarica la matrice da sola ogni 15 minuti: serve che sia online.
+// Il meteo mostrato dalla matrice lo scarica lei ogni 15 minuti (serve che sia online);
+// i valori dettagliati li scarica il telefono (WeatherValues).
 export function WeatherPanel({ mx, onChange }: Props) {
   const wx = mx.wx && 'place' in mx.wx ? mx.wx : null
   const [searching, setSearching] = useState(!wx)
@@ -67,7 +69,7 @@ export function WeatherPanel({ mx, onChange }: Props) {
             <h2>{wx.place}</h2>
             <p className="hint">
               {hasData(wx)
-                ? `${wx.t}° · ${weatherLabel(wx.c, wx.day !== false)}${wx.ts ? ` · aggiornato ${timeAgo(wx.ts, Date.now() / 1000)}` : ''}`
+                ? `Sul display: ${wx.t}° · ${weatherLabel(wx.c, wx.day !== false)}${wx.ts ? ` · aggiornato ${timeAgo(wx.ts, Date.now() / 1000)}` : ''}`
                 : 'In attesa del meteo: il display lo scarica appena è online.'}
             </p>
           </div>
@@ -76,6 +78,8 @@ export function WeatherPanel({ mx, onChange }: Props) {
           </button>
         </div>
       )}
+
+      {wx && !searching && <WeatherValues key={`${wx.lat},${wx.lon}`} lat={wx.lat} lon={wx.lon} />}
 
       {searching && (
         <>

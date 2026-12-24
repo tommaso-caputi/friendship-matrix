@@ -142,6 +142,8 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
+.wx-now { font-size: 17px; }
+.wx-now b { font-size: 34px; margin-right: 6px; }
 .good { color: #4cd964; }
 .bad { color: var(--danger); }
 

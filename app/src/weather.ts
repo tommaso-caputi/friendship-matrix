@@ -106,3 +106,39 @@ export function currentPlace(): Promise<WeatherPlace> {
     )
   })
 }
+
+// Valori dettagliati per l'app: li scarica il telefono (la matrice conosce solo temperatura e icona).
+export type WeatherDetails = {
+  temp: number
+  feels: number
+  code: number
+  day: boolean
+  humidity: number // %
+  wind: number // km/h
+  rain: number // mm nell'ultimo intervallo
+  max: number
+  min: number
+  rainChance: number | null // % massima di oggi
+}
+
+export async function fetchDetails(lat: number, lon: number, signal?: AbortSignal): Promise<WeatherDetails> {
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=1` +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,is_day' +
+    '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+  const res = await fetch(url, { signal })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const { current: c, daily: d } = await res.json()
+  return {
+    temp: c.temperature_2m,
+    feels: c.apparent_temperature,
+    code: c.weather_code,
+    day: c.is_day === 1,
+    humidity: c.relative_humidity_2m,
+    wind: c.wind_speed_10m,
+    rain: c.precipitation,
+    max: d.temperature_2m_max[0],
+    min: d.temperature_2m_min[0],
+    rainChance: d.precipitation_probability_max[0] ?? null,
+  }
+}
