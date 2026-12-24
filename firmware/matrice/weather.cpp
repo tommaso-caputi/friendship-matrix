@@ -38,7 +38,8 @@ static bool fetch(float la, float lo, Weather &out) {
   filter["current"]["weather_code"] = true;
   filter["current"]["is_day"] = true;
   JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  // getString() e non getStream(): la risposta arriva "chunked" e il flusso grezzo contiene anche le lunghezze dei pezzi
+  DeserializationError err = deserializeJson(doc, http.getString(), DeserializationOption::Filter(filter));
   http.end();
   if (err || !doc["current"]["temperature_2m"].is<float>()) {
     Serial.printf("Meteo: risposta non valida (%s)\n", err.c_str());

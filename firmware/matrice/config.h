@@ -5,7 +5,7 @@
 // =====================================================================
 
 // ---------- Pin, in base alla scheda scelta in Arduino IDE ----------
-// Matrice MAX7219: VCC al 5V (USB), GND, DIN/CLK/CS sui pin qui sotto.
+// Matrice MAX7219: VCC al 3V3 (non 5V, vedi hardware/matrice.md), GND, DIN/CLK/CS sui pin qui sotto.
 #if CONFIG_IDF_TARGET_ESP32C3  // ESP32-C3 Super Mini (quella della custodia)
 #define PIN_SDA 6
 #define PIN_SCL 7
