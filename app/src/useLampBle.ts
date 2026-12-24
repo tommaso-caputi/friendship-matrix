@@ -9,6 +9,7 @@ import {
   type BleStatus,
   type MatrixPatch,
   type Network,
+  type TimerCommand,
 } from './ble'
 import type { LogItem } from './protocol'
 
@@ -58,7 +59,10 @@ export function useLampBle() {
   const attach = useCallback(
     (l: LampLink) => {
       l.onEvent = (e) => {
-        if (e.t === 'status') setStatus(e)
+        if (e.t === 'status') {
+          if (e.mx?.timer) e.mx.timer.at = Date.now() // da qui il conto alla rovescia lo fa l'app
+          setStatus(e)
+        }
         else if (e.t === 'log') setLog(e.items)
         else if (e.t === 'incoming') {
           setIncoming({ name: e.n, text: e.m, draw: e.d, at: Date.now() })
@@ -177,8 +181,18 @@ export function useLampBle() {
 
   // Matrice: mando solo i campi cambiati e li mostro subito; la matrice conferma con lo stato.
   const setMatrix = useCallback((patch: MatrixPatch) => {
-    setStatus((s) => (s?.mx ? { ...s, mx: { ...s.mx, ...patch } } : s))
+    setStatus((s) => {
+      if (!s?.mx) return s
+      const mx = { ...s.mx, ...patch }
+      if (patch.mode && mx.timer) mx.timer = { ...mx.timer, shown: false } // come il firmware: la modalita' copre il timer
+      return { ...s, mx }
+    })
     link.current?.send({ cmd: 'matrix', ...patch })
+  }, [])
+
+  // Timer: lo tiene il display, che risponde subito con lo stato aggiornato.
+  const setTimer = useCallback((c: TimerCommand) => {
+    link.current?.send({ cmd: 'timer', ...c })
   }, [])
 
   useEffect(() => () => link.current?.disconnect(), [])
@@ -187,7 +201,7 @@ export function useLampBle() {
 
   return {
     state, status, error, nets, scanning, log, sent, msgSent, msgKind, incoming, clearIncoming,
-    connect, disconnect, scan, saveWifi, sendSignal, sendMessage, rename, setMatrix,
+    connect, disconnect, scan, saveWifi, sendSignal, sendMessage, rename, setMatrix, setTimer,
     remembered: rememberedDevice(),
   }
 }

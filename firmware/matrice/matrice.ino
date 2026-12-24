@@ -5,6 +5,8 @@
   Tocco lungo (~1 s)   -> spegne/riaccende la matrice (orologio o testo)
   Tieni premuto 10 s   -> cancella il WiFi (poi si riconfigura dall'app via Bluetooth)
 
+  Durante l'avviso del timer il tocco breve toglie l'avviso (e non manda il segnale).
+
   Quando arriva un segnale da un'altra matrice: la matrice lampeggia, il cuore batte e scorre
   "<nome> ti pensa"; l'OLED fa la sua animazione. Il resto del tempo la matrice mostra
   l'orologio o un testo scelto dall'app.
@@ -19,6 +21,7 @@
 #include "net.h"
 #include "ble.h"
 #include "weather.h"
+#include "timer.h"
 
 static bool wasDown = false;
 static uint32_t pressStart = 0;
@@ -40,7 +43,9 @@ static void handleTouch() {
     }
     // rilasciato: decido in base a quanto e' durato
     uint32_t held = now - pressStart;
-    if (held < TAP_MAX_MS) {
+    if (held < TAP_MAX_MS && timerDismiss()) {
+      // c'era l'avviso del timer: il tocco lo toglie e non manda il segnale
+    } else if (held < TAP_MAX_MS) {
       if (netSendTouch()) {
         matrixSent();
         showOverlay(Overlay::Sent, 1800, nullptr, peersOnline());

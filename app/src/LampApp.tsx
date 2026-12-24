@@ -142,6 +142,7 @@ export function LampApp() {
                 sentKind={ble.msgKind}
                 onSend={ble.sendMessage}
                 onOpenDraw={() => go('draw')}
+                onTimer={ble.setTimer}
               />
             ) : (
               <OldFirmware />

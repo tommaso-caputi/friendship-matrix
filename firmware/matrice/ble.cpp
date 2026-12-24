@@ -1,6 +1,7 @@
 #include "ble.h"
 #include "net.h"
 #include "matrix.h"
+#include "timer.h"
 #include "display.h"
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -91,6 +92,8 @@ static void sendStatus(bool force) {
   serializeJson(doc, s);
   if (!force && s == lastStatus) return;
   lastStatus = s;
+  // il tempo che manca cambia sempre: lo aggiungo dopo il confronto, l'app conta da sola
+  if (timerActive()) doc["mx"]["timer"]["left"] = timerLeftMs();
   send(doc);
 }
 
@@ -160,6 +163,10 @@ static void handle(const char *line) {
   }
   else if (!strcmp(cmd, "config")) netSetName(in["name"] | "");
   else if (!strcmp(cmd, "matrix")) matrixConfigure(in.as<JsonVariantConst>());
+  else if (!strcmp(cmd, "timer")) {
+    timerCommand(in.as<JsonVariantConst>());
+    displayWake();
+  }
   else if (!strcmp(cmd, "msg")) {
     char text[MX_TEXT_MAX + 1];
     matrixCleanText(in["text"] | "", text, sizeof(text));

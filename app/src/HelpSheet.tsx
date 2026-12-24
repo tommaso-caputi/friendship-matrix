@@ -102,6 +102,10 @@ function AfterConnect() {
           <b>Disegno</b>: il tuo disegno, fatto nella scheda Disegna.
         </li>
         <li>
+          <b>Timer</b>: conto alla rovescia o pomodoro (lavoro e pausa alternati). Va avanti anche se chiudi l'app; alla fine
+          il display lampeggia, senza suono, e poi torna a quello che mostrava.
+        </li>
+        <li>
           <b>Spento</b>: i segnali in arrivo si vedono lo stesso.
         </li>
       </ul>
@@ -116,7 +120,7 @@ function AfterConnect() {
       <h3>Sul display, senza app</h3>
       <ul>
         <li>
-          <b>Tocco breve</b> sul cuore in alto: manda un segnale.
+          <b>Tocco breve</b> sul cuore in alto: manda un segnale (se lampeggia l'avviso del timer, toglie solo quello).
         </li>
         <li>
           <b>Tocco lungo</b> (~1 s): spegne o riaccende i LED.

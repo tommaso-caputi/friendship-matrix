@@ -69,9 +69,6 @@ emyPxgcYxn/eR44/KJ4EBs+lVDR3veyJm+kXQ99b21/+jh5Xos1AnX5iItreGCc=
 #else
 static NetworkClient netClient;
 #endif
-#if MQTT_TLS
-  netClient.setCACert(ROOT_CA);
-#endif
 
 static PubSubClient mqtt(netClient);
 static Preferences prefs;

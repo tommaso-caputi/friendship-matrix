@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { BleStatus, MatrixMode, MatrixPatch, MatrixSettings } from './ble'
+import type { BleStatus, MatrixMode, MatrixPatch, MatrixSettings, TimerCommand } from './ble'
 import { clampBytes, columns, hexToCols } from './matrixText'
 import { weatherCols } from './weather'
 import { WeatherPanel } from './WeatherPanel'
+import { TimerPanel } from './TimerPanel'
+import { timerActive, timerCols, timerVisible } from './timer'
 
 const COLS = 32
 const SCROLL_MS = [75, 55, 40, 28, 18] // stessa velocita' del firmware, da 1 a 5
@@ -42,7 +44,15 @@ export function useLiveCols(mx: MatrixSettings, text = mx.text): number[] {
   const [ms, setMs] = useState(() => Date.now())
   const textCols = useMemo(() => (mx.mode === 'text' ? columns(text) : []), [mx.mode, text])
   const scrolls = textCols.length > COLS
+  const timer = timerVisible(mx.timer) ? mx.timer : undefined // copre la modalita'
+  const timerOn = !!timer
 
+  useEffect(() => {
+    if (!timerOn) return
+    setMs(Date.now())
+    const t = window.setInterval(() => setMs(Date.now()), 250)
+    return () => window.clearInterval(t)
+  }, [timerOn])
   // orologio e meteo: ogni mezzo secondo (due punti che lampeggiano, icone che si muovono)
   useEffect(() => {
     if (mx.mode !== 'clock' && mx.mode !== 'weather') return
@@ -64,6 +74,7 @@ export function useLiveCols(mx: MatrixSettings, text = mx.text): number[] {
     const mm = String(now.getMinutes()).padStart(2, '0')
     return centered(columns(`${hh}${now.getSeconds() % 2 ? ' ' : ':'}${mm}`))
   }
+  if (timer) return timerCols(timer, ms)
   switch (mx.mode) {
     case 'clock':
       return clock()
@@ -119,15 +130,23 @@ type Props = {
   sentKind: 'text' | 'draw'
   onSend: (m: { text: string }) => void
   onOpenDraw: () => void // vai alla scheda Disegna
+  onTimer: (c: TimerCommand) => void
 }
 
 // Scheda "Display": cosa mostra la matrice quando non arrivano segnali, e la luminosita'.
-export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpenDraw }: Props) {
+export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpenDraw, onTimer }: Props) {
   const [draft, setDraft] = useState(mx.text)
   const [bright, setBright] = useState(mx.bright)
   const [speed, setSpeed] = useState(mx.speed)
   const editing = useRef(false)
   const later = useDebouncedChange(onChange)
+  // il timer non e' una modalita' del display: il suo riquadro si apre qui, senza cambiare niente finche' non lo avvii
+  const [timerOpen, setTimerOpen] = useState(() => timerVisible(mx.timer) || mx.timer?.state === 'done')
+  const showsTimer = timerVisible(mx.timer)
+  useEffect(() => {
+    if (showsTimer) setTimerOpen(true)
+  }, [showsTimer])
+  const mode = timerOpen ? 'timer' : mx.mode
   const weatherSupported = mx.alt !== undefined // firmware con il meteo
 
   // se la matrice cambia da sola (tocco lungo, un altro telefono) mi allineo, ma non mentre scrivi
@@ -155,9 +174,12 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
           <button
             key={m.id}
             role="tab"
-            aria-selected={mx.mode === m.id}
-            className={'mode-tile' + (mx.mode === m.id ? ' active' : '')}
-            onClick={() => onChange(m.id === 'text' ? { mode: 'text', text: draft } : { mode: m.id })}
+            aria-selected={mode === m.id}
+            className={'mode-tile' + (mode === m.id ? ' active' : '')}
+            onClick={() => {
+              setTimerOpen(false)
+              onChange(m.id === 'text' ? { mode: 'text', text: draft } : { mode: m.id })
+            }}
           >
             <span className="mode-icon" aria-hidden="true">
               {m.icon}
@@ -165,11 +187,29 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
             {m.label}
           </button>
         ))}
+        {mx.timer && (
+          <button
+            role="tab"
+            aria-selected={timerOpen}
+            className={'mode-tile' + (timerOpen ? ' active' : '')}
+            onClick={() => {
+              setTimerOpen(true)
+              if (timerActive(mx.timer) && !mx.timer?.shown) onTimer({ do: 'show' })
+            }}
+          >
+            <span className="mode-icon" aria-hidden="true">
+              ⏳
+            </span>
+            Timer
+          </button>
+        )}
       </div>
 
-      {mx.mode === 'weather' && <WeatherPanel mx={mx} onChange={onChange} />}
+      {timerOpen && mx.timer && <TimerPanel timer={mx.timer} onTimer={onTimer} />}
 
-      {mx.mode === 'text' && (
+      {mode === 'weather' && <WeatherPanel mx={mx} onChange={onChange} />}
+
+      {mode === 'text' && (
         <section className="card">
           <form
             className="name-row"
@@ -215,7 +255,7 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
         </section>
       )}
 
-      {mx.mode === 'draw' && (
+      {mode === 'draw' && (
         <section className="card">
           <p className="hint">Il display mostra il tuo disegno. Per cambiarlo o mandarlo agli amici vai su Disegna.</p>
           <button className="secondary" onClick={onOpenDraw}>
@@ -224,13 +264,13 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
         </section>
       )}
 
-      {mx.mode === 'off' && (
+      {mode === 'off' && (
         <section className="card">
           <p className="hint">I segnali in arrivo si vedono lo stesso. Anche un tocco lungo sul cuore lo spegne e riaccende.</p>
         </section>
       )}
 
-      {mx.mode !== 'off' && (
+      {mode !== 'off' && (
         <section className="card">
           <label>
             Luminosità
@@ -252,6 +292,7 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
 }
 
 function modeCaption(mx: MatrixSettings) {
+  if (timerVisible(mx.timer)) return mx.timer?.kind === 'pomo' ? 'Pomodoro' : 'Timer'
   switch (mx.mode) {
     case 'clock':
       return 'Orologio'

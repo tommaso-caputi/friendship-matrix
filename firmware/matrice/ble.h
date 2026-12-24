@@ -15,12 +15,18 @@
     {"cmd":"msg","draw":"<64 hex>"}       ... oppure un disegno 32x8
     {"cmd":"matrix","mode":"clock|text|draw|off","text":"..","draw":"<64 hex>","bright":0-15,"speed":1-5}
                                           matrice: cambia solo i campi presenti ("<3" nel testo = cuore)
+    {"cmd":"timer","do":"start","kind":"timer","min":10}                        timer (1-180 minuti)
+    {"cmd":"timer","do":"start","kind":"pomo","work":25,"rest":5,"rounds":4}    pomodoro (1-8 cicli)
+    {"cmd":"timer","do":"pause|resume|stop|show"}     show = rimostralo sulla matrice
 
   matrice -> app (notify su TX, ogni messaggio termina con '\n' e puo' arrivare a pezzi):
     {"t":"status","id","name","wifi":"none|connecting|ok|fail","ssid","rssi","ip","reason","mqtt","peers","clock",
      "matrices":2,                        altre matrici online (quelle che ricevono i messaggi)
      "online":["Marco","Giulia"],         nomi di chi e' online adesso (finche' non arriva il nome: l'id)
-     "mx":{"mode":"clock|text|draw|off","text","draw","bright","speed"}}
+     "mx":{"mode":"clock|text|draw|off","text","draw","bright","speed",
+           "timer":{"state":"idle|run|pause|done","kind":"timer|pomo","rest":false,"round":1,"rounds":4,
+                    "total":1500000,"left":1432100,"shown":true}}}
+                                          total e left in ms; left solo con run/pause, vale nel momento dell'invio
     {"t":"scan","nets":[{"s":"Casa","r":-52,"l":true}, ...]}
     {"t":"log","items":[{"d":"in|out","n":"Marco","ts":1765100000,"m":"testo"}, ...]}   "m" solo per i messaggi
     {"t":"sent","ok":true}

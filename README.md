@@ -12,7 +12,7 @@ Custodia stampata in 3D, collegamenti e montaggio: **[hardware/matrice.md](hardw
 
 | Gesto | Effetto |
 |---|---|
-| Tocco breve | Segnale a tutte le altre del gruppo |
+| Tocco breve | Segnale a tutte le altre del gruppo (durante l'avviso del timer: toglie solo l'avviso) |
 | Tocco lungo (~1 s) | Spegne/riaccende la matrice |
 | Tieni premuto 10 s | Cancella il WiFi (poi si riconfigura dall'app) |
 
@@ -90,6 +90,9 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    `<3` = cuore) a **tutte** le altre matrici online del gruppo: sulla loro matrice parte l'animazione del segnale, poi scorre "Tommaso: testo" 3 volte e tornano a
    quello che mostravano; l'OLED mostra "Da Tommaso:" e il testo, l'app collegata a quella matrice lo fa vedere a schermo intero.
    Le lampade non lo ricevono. Chi è spento in quel momento non lo riceve (non viene salvato). Resta nel registro.
+   **Timer**: conto alla rovescia (1-180 minuti) o **pomodoro** (lavoro, pausa, cicli). Copre la modalità scelta e alla fine
+   il display torna a quella; scegliendo un'altra modalità continua di nascosto. Lo tiene il display (`firmware/matrice/timer.cpp`):
+   funziona anche senza internet e con l'app chiusa, ma si perde se si riavvia. L'avviso è solo visivo (30 s, 6 s tra lavoro e pausa).
 3. Il riquadro WiFi dice se la matrice è connessa (rete, segnale, IP), si sta connettendo o non ci riesce (e perché).
 4. **Impostazioni WiFi**: nome della rete (scritto o scelto con *Cerca le reti vicine alla matrice*) e password →
    **Salva e riavvia la matrice**. La matrice salva, si riavvia e si collega al WiFi; l'app si ricollega da sola
@@ -142,7 +145,7 @@ Matrici, lampade e app stanno tutte nello stesso gruppo (quello delle lampade: s
 
 Servizio `c21f0001-1178-41ee-8f59-90e32e113b7e`; l'app scrive comandi JSON su `…0002` e riceve righe JSON
 (terminate da `\n`, anche a pezzi) come notifiche su `…0003`. Comandi: `status`, `scan`, `wifi`,
-`config`, `touch`, `msg` (messaggio o disegno alle altre matrici), `log`, `matrix` (modalità, disegno, testo, luminosità, velocità: lo stato della matrice torna nel campo `mx` dello stato). Quando la matrice riceve un segnale manda all'app `{"t":"incoming","n":"Marco"}`
+`config`, `touch`, `msg` (messaggio o disegno alle altre matrici), `log`, `timer` (timer e pomodoro), `matrix` (modalità, disegno, testo, luminosità, velocità: lo stato della matrice torna nel campo `mx` dello stato). Quando la matrice riceve un segnale manda all'app `{"t":"incoming","n":"Marco"}`
 e l'app mostra un'animazione a schermo intero (cuore che batte, poi il nome). Dettagli in `firmware/matrice/ble.h`.
 
 ## Passare al broker privato (prima di regalarla)

@@ -391,3 +391,17 @@ input:focus::placeholder { color: transparent; }
 .draw-canvas { flex: 1; min-height: 0; display: flex; }
 /* senza padding: il calcolo del LED toccato (DrawEditor) usa il riquadro dell svg */
 .draw-editor.big { width: 100%; height: 100%; padding: 0; border-radius: 16px; }
+
+/* ---------- timer ---------- */
+.mode-grid:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); }
+.timer-time { font-size: 60px; font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.choice-row { display: flex; gap: 8px; }
+.choice {
+  flex: 1; padding: 11px 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line);
+  font-size: 15px; font-weight: 600; color: var(--muted);
+}
+.choice.active { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.stepper { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.stepper span { flex: 1; }
+.stepper output { min-width: 40px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stepper button { width: 44px; height: 44px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 22px; }

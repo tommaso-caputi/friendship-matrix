@@ -3,6 +3,7 @@
 #include <MD_MAX72xx.h>
 #include <Preferences.h>
 #include "weather.h"
+#include "timer.h"
 
 static MD_Parola P(MX_HW_TYPE, MX_PIN_DIN, MX_PIN_CLK, MX_PIN_CS, MX_DEVICES);
 static MD_MAX72XX *mx;
@@ -441,6 +442,70 @@ static void updateMode() {
   if (scrolling && scrollStep()) scrollStart(shown);
 }
 
+// ---------- timer: icona 5x5 e tempo in alto, sotto una barra che si svuota ----------
+// Cifre 4x5 e icone uguali in app/src/timer.ts: se ne cambi una, cambiala anche li'.
+
+static const char *const TIMER_DIGITS[10][5] = {
+  {".##.", "#..#", "#..#", "#..#", ".##."}, {"..#.", ".##.", "..#.", "..#.", ".###"},
+  {"###.", "...#", ".##.", "#...", "####"}, {"###.", "...#", ".##.", "...#", "###."},
+  {"#..#", "#..#", "####", "...#", "...#"}, {"####", "#...", "###.", "...#", "###."},
+  {".##.", "#...", "###.", "#..#", ".##."}, {"####", "...#", "..#.", ".#..", ".#.."},
+  {".##.", "#..#", ".##.", "#..#", ".##."}, {".##.", "#..#", ".###", "...#", ".##."},
+};
+static const char *const TIMER_GLASS[] = {"#####", ".###.", "..#..", ".###.", "#####"};   // timer: clessidra
+static const char *const TIMER_TOMATO[] = {"..#..", ".###.", "#####", "#####", ".###."};  // pomodoro: lavoro
+static const char *const TIMER_CUP[] = {"####.", "#####", "#####", "####.", ".##.."};     // pomodoro: pausa
+
+static void updateTimer(bool force) {
+  static uint32_t lastKey = 0;
+  uint32_t left = timerLeftMs(), total = timerTotalMs();
+  uint32_t secs = (left + 999) / 1000;
+  int bar = total ? ((uint64_t)left * COLS + total - 1) / total : 0;
+  bool hide = timerState() == TimerState::Pause && (millis() / 500) % 2;  // in pausa il tempo lampeggia
+  uint32_t key = secs << 8 | bar << 1 | hide;
+  if (!force && key == lastKey) return;
+  lastKey = key;
+
+  char t[12];
+  snprintf(t, sizeof(t), "%02u:%02u", (unsigned)(secs / 60), (unsigned)(secs % 60));
+  int w = -1;
+  for (const char *c = t; *c; c++) w += *c == ':' ? 2 : 5;
+  bool icon = w + 5 + 2 <= COLS;  // da 100 minuti in su l'icona non ci sta
+  int x = (COLS - w - (icon ? 7 : 0)) / 2;
+
+  frameBegin();
+  if (icon) {
+    sprite(!timerIsPomodoro() ? TIMER_GLASS : timerIsRest() ? TIMER_CUP : TIMER_TOMATO, 5, x, 0);
+    x += 7;
+  }
+  for (const char *c = t; *c && !hide; c++) {
+    if (*c == ':') {
+      px(x, 1), px(x, 3);
+      x += 2;
+    } else {
+      sprite(TIMER_DIGITS[*c - '0'], 5, x, 0);
+      x += 5;
+    }
+  }
+  for (int i = 0; i < bar; i++) px(i, 6), px(i, 7);
+  frameEnd();
+}
+
+// Tempo scaduto o cambio di fase: il testo si alterna con la cornice.
+static void updateTimerAlert(bool force) {
+  static int last = -1;
+  int id = (millis() / 400) % 2;
+  if (!force && id == last) return;
+  last = id;
+  if (id) {
+    printStatic(timerAlert());
+    return;
+  }
+  frameBegin();
+  border();
+  frameEnd();
+}
+
 // ---------- interfaccia ----------
 
 void matrixBegin() {
@@ -469,6 +534,7 @@ void matrixBegin() {
 
 void matrixUpdate() {
   uint32_t now = millis();
+  timerTick();  // anche durante le animazioni: il tempo va avanti
   if (fx != Fx::None) {
     if (now - lastFrame < 10) return;
     lastFrame = now;
@@ -476,7 +542,23 @@ void matrixUpdate() {
     if (!running) endFx();
     return;
   }
-  updateMode();
+
+  // dall'alto in basso: avviso del timer, timer, modalita' scelta
+  enum : uint8_t { MODE, TIMER, ALERT };
+  static uint8_t layer = MODE;
+  uint8_t want = timerAlert() ? ALERT : timerShown() ? TIMER : MODE;
+  if (want != layer) {
+    layer = want;
+    P.setIntensity(layer == ALERT && bright < 8 ? 8 : bright);
+    dirty = true;
+  }
+  if (layer == MODE) {
+    updateMode();
+    return;
+  }
+  if (layer == ALERT) updateTimerAlert(dirty);
+  else updateTimer(dirty);
+  dirty = false;
 }
 
 void matrixIncoming(const char *name) {
@@ -549,19 +631,23 @@ void matrixSent() {
 }
 
 void matrixToggle() {
-  if (mode == MatrixMode::Off) mode = lastOn;
-  else {
-    lastOn = mode;
+  if (!matrixIsOn()) {
+    mode = lastOn;
+    timerShow(true);  // se c'e' un timer in corso torna lui
+  } else {
+    if (mode != MatrixMode::Off) lastOn = mode;
     mode = MatrixMode::Off;
+    timerShow(false);  // continua di nascosto
   }
   dirty = true;
   save();
 }
 
-bool matrixIsOn() { return mode != MatrixMode::Off; }
+bool matrixIsOn() { return timerShown() || mode != MatrixMode::Off; }
 
 void matrixConfigure(JsonVariantConst c) {
   const char *m = c["mode"] | "";
+  if (*m) timerShow(false);  // ha scelto una modalita': vuole vedere quella
   if (!strcmp(m, "clock")) mode = MatrixMode::Clock;
   else if (!strcmp(m, "text")) mode = MatrixMode::Text;
   else if (!strcmp(m, "off")) mode = MatrixMode::Off;
@@ -594,4 +680,5 @@ void matrixToJson(JsonObject o) {
   o["draw"] = hex;
   o["alt"] = alt;
   weatherToJson(o["wx"].to<JsonObject>());
+  timerToJson(o["timer"].to<JsonObject>());
 }

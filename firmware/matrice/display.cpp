@@ -1,6 +1,7 @@
 #include "display.h"
 #include "anim.h"
 #include "icons.h"
+#include "timer.h"
 #include <Wire.h>
 #include <WiFi.h>
 #include <Adafruit_GFX.h>
@@ -148,6 +149,23 @@ static void screenSetup() {
   if (S.bleClient) textCentered("[ app collegata ]", 56, 1);
 }
 
+// Meta' bassa della schermata principale quando c'e' un timer: cosa sta contando e quanto manca.
+static void screenTimer() {
+  char b[24];
+  if (timerState() == TimerState::Done) {
+    textCentered(timerIsPomodoro() ? "Pomodoro finito" : "Tempo scaduto", 28, 1);
+    textCentered("Fine!", 41, 3);
+    return;
+  }
+  if (timerIsPomodoro()) snprintf(b, sizeof(b), "%s %u/%u", timerIsRest() ? "Pausa" : "Lavoro", timerRound(), timerRounds());
+  else strlcpy(b, "Timer", sizeof(b));
+  if (timerState() == TimerState::Pause) strlcat(b, " (fermo)", sizeof(b));
+  textCentered(b, 28, 1);
+  uint32_t s = (timerLeftMs() + 999) / 1000;
+  snprintf(b, sizeof(b), "%02u:%02u", (unsigned)(s / 60), (unsigned)(s % 60));
+  textCentered(b, 41, 3);
+}
+
 static void screenMain() {
   // barra in alto: nome della matrice + stato rete
   oled.setTextSize(1);
@@ -166,6 +184,11 @@ static void screenMain() {
     else printOnlineNames(n);
   }
   oled.drawFastHLine(0, 23, 128, SSD1306_WHITE);
+
+  if (timerState() != TimerState::Idle) {
+    screenTimer();
+    return;
+  }
 
   // ultimo tocco ricevuto
   const Peer *p = lastToucher();

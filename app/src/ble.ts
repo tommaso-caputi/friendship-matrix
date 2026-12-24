@@ -18,6 +18,23 @@ export type MatrixMode = 'clock' | 'weather' | 'text' | 'draw' | 'off'
 export type WeatherInfo = { place: string; lat: number; lon: number; t?: number; c?: number; day?: boolean; ts?: number }
 export type WeatherPlace = { place: string; lat: number; lon: number }
 
+// Timer/pomodoro, sopra la modalita' scelta. total e left in ms; "at" lo aggiunge l'app: quando e' arrivato left.
+export type TimerInfo = {
+  state: 'idle' | 'run' | 'pause' | 'done' // done = tempo scaduto, avviso in corso
+  kind?: 'timer' | 'pomo'
+  rest?: boolean // pomodoro: pausa
+  round?: number
+  rounds?: number
+  total?: number
+  left?: number
+  shown?: boolean // false = va avanti ma il display mostra altro
+  at?: number
+}
+export type TimerCommand =
+  | { do: 'pause' | 'resume' | 'stop' | 'show' }
+  | { do: 'start'; kind: 'timer'; min: number }
+  | { do: 'start'; kind: 'pomo'; work: number; rest: number; rounds: number }
+
 export type MatrixSettings = {
   mode: MatrixMode
   text: string
@@ -26,6 +43,7 @@ export type MatrixSettings = {
   draw?: string
   alt?: boolean // Meteo: alterna con l'orologio (assente nei firmware senza meteo)
   wx?: WeatherInfo | Record<string, never> // vuoto = nessuna citta' scelta
+  timer?: TimerInfo // assente nei firmware senza timer
 }
 
 export type BleStatus = {
@@ -44,7 +62,7 @@ export type BleStatus = {
   mx?: MatrixSettings // assente nei firmware vecchi, senza matrice
 }
 // Modifica alle impostazioni della matrice: solo i campi cambiati; per il meteo si manda solo la citta'.
-export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx'>> & { wx?: WeatherPlace }
+export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx' | 'timer'>> & { wx?: WeatherPlace }
 export type Network = { s: string; r: number; l: boolean }
 
 export type BleEvent =
@@ -62,6 +80,7 @@ export type BleCommand =
   | { cmd: 'config'; name: string }
   | { cmd: 'msg'; text?: string; draw?: string } // testo o disegno a tutte le altre matrici
   | ({ cmd: 'matrix' } & MatrixPatch)
+  | ({ cmd: 'timer' } & TimerCommand)
 
 export const bleSupported = () => typeof navigator !== 'undefined' && !!navigator.bluetooth
 
