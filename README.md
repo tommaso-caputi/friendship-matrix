@@ -33,7 +33,7 @@ La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge vi
 | Matrice CS | 5 | 3 | 10 |
 | Matrice CLK | 18 | 4 | 12 |
 
-OLED e TTP223: VCC → 3V3, GND → GND. Matrice: VCC → **5V** (USB), GND → GND. Dettagli in `hardware/matrice.md`.
+OLED e TTP223: VCC → 3V3, GND → GND. Matrice: VCC → **3V3** (non 5V: i livelli logici del C3 sono a 3,3 V), GND → GND. Dettagli in `hardware/matrice.md`.
 
 ## Caricare il firmware (Arduino IDE)
 
