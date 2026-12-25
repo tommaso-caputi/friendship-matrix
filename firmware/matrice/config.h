@@ -42,7 +42,6 @@
 #define DESK_MAX_MS 3000                  // tocco lungo  -> spegne/riaccende la matrice
 #define GAME_EXIT_MS 1500                 // tieni premuto mentre giochi -> esce dal gioco
 #define RESET_MS 10000                    // tieni premuto 10 s -> cancella il WiFi
-#define DISPLAY_DIM_MS (5UL * 60 * 1000)  // dopo 5 min senza eventi abbassa la luminosita' dell'OLED
 
 // ---------- Bluetooth (configurazione dall'app) ----------
 #define BLE_SERVICE_UUID "c21f0001-1178-41ee-8f59-90e32e113b7e"

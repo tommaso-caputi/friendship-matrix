@@ -377,13 +377,13 @@ void displayUpdate() {
 
   if (S.overlay != Overlay::None && (int32_t)(now - S.overlayUntil) >= 0) S.overlay = Overlay::None;
 
-  // contro il burn-in dell'OLED: dopo un po' di calma abbassa la luminosita'
+  // sempre a piena luce; solo di notte si abbassa, o si spegne insieme ai LED
   uint32_t quiet = now - lastEvent;
   if (nightBlank() && quiet > NIGHT_OFF_MS && S.overlay == Overlay::None && timerState() == TimerState::Idle && !gameActive()) {
     setLight(Light::Off);
     return;  // spento: inutile disegnare
   }
-  setLight(nightActive() || quiet > DISPLAY_DIM_MS ? Light::Dim : Light::Full);
+  setLight(nightActive() ? Light::Dim : Light::Full);
 
   oled.clearDisplay();
   if (gameBusy()) screenGame();
