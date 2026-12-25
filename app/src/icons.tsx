@@ -95,6 +95,16 @@ export function PencilIcon() {
   )
 }
 
+export function GameIcon() {
+  return (
+    <svg {...svgProps} width="24" height="24">
+      <path d="M7.5 7h9a5 5 0 0 1 4.9 4l.8 4a2.6 2.6 0 0 1-4.6 2.1L15.5 15h-7l-2.1 2.1A2.6 2.6 0 0 1 1.8 15l.8-4a5 5 0 0 1 4.9-4z" />
+      <path d="M8 9.5v3M6.5 11h3" />
+      <circle cx="16" cy="11" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 export function ListIcon() {
   return (
     <svg {...svgProps} width="24" height="24">

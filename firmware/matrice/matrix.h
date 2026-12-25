@@ -16,7 +16,7 @@ enum class MatrixMode : uint8_t { Clock, Text, Off, Draw, Weather };  // Weather
 void matrixBegin();
 void matrixUpdate();                      // nel loop
 void matrixIncoming(const char *name);    // e' arrivato un segnale
-void matrixMessage(const char *name, const char *text);
+void matrixMessage(const char *name, const char *text, uint8_t repeats = 3);
 void matrixDrawing(const char *name, const char *hex);  // disegno da un'altra matrice: segnale, "nome:", poi il disegno per 10 s
 bool matrixParseDrawing(const char *hex, uint8_t cols[32]);  // 64 cifre esadecimali -> 32 colonne; false se non valido  // e' arrivato un messaggio: come il segnale, poi scorre "nome: testo" 3 volte
 int matrixCleanText(const char *in, char *out, size_t n);  // tiene solo i caratteri che il font sa disegnare (UTF-8)

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { bleSupported, wifiReason, type BleStatus, type MatrixSettings } from './ble'
 import { useLampBle } from './useLampBle'
-import { BluetoothIcon, GearIcon, HelpIcon, HomeIcon, ListIcon, MatrixIcon, PencilIcon, WifiBadge } from './icons'
+import { BluetoothIcon, GearIcon, GameIcon, HelpIcon, HomeIcon, ListIcon, MatrixIcon, PencilIcon, WifiBadge } from './icons'
 import { HelpSheet } from './HelpSheet'
 import { SettingsSheet } from './SettingsSheet'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -9,12 +9,14 @@ import { LogList } from './LogList'
 import { IncomingAnimation } from './IncomingAnimation'
 import { liveBright, MatrixPreview, MatrixTab, useLiveCols } from './MatrixCard'
 import { DrawTab } from './DrawTab'
+import { GameTab } from './GameTab'
 
-type Tab = 'home' | 'matrix' | 'draw' | 'log'
+type Tab = 'home' | 'matrix' | 'draw' | 'game' | 'log'
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'home', label: 'Home', icon: <HomeIcon /> },
   { id: 'matrix', label: 'Display', icon: <MatrixIcon /> },
   { id: 'draw', label: 'Disegna', icon: <PencilIcon /> },
+  { id: 'game', label: 'Gioca', icon: <GameIcon /> },
   { id: 'log', label: 'Registro', icon: <ListIcon /> },
 ]
 const SEEN_KEY = 'friendship-matrix/log-seen' // ultimo segnale ricevuto gia' visto nel registro
@@ -154,6 +156,8 @@ export function LampApp() {
             ) : (
               <OldFirmware />
             ))}
+
+          {tab === 'game' && (st!.mx?.game ? <GameTab game={st!.mx.game} status={st!} onGame={ble.playGame} /> : <OldFirmware />)}
 
           {tab === 'log' && (
             <section>

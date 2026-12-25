@@ -40,6 +40,16 @@ export type NightSettings = { on: boolean; from: number; to: number; off: boolea
 // now = siamo nella fascia, blank = adesso i LED sono spenti (lo dice il display)
 export type NightInfo = NightSettings & { now: boolean; blank: boolean }
 
+export type GameAction = 'start' | 'stop' | 'jump' // jump = come toccare il cuore: parte, salta, rigioca
+
+// Dinosauro: best = record di questo display, others = quelli degli altri. Durante la corsa lo stato non arriva, solo "run" alla partenza.
+export type GameInfo = {
+  state: 'idle' | 'ready' | 'run' | 'over'
+  score: number
+  best: number
+  others: { n: string; b: number }[]
+}
+
 export type MatrixSettings = {
   mode: MatrixMode
   text: string
@@ -50,6 +60,7 @@ export type MatrixSettings = {
   wx?: WeatherInfo | Record<string, never> // vuoto = nessuna citta' scelta
   timer?: TimerInfo // assente nei firmware senza timer
   night?: NightInfo // assente nei firmware senza modalita' notte
+  game?: GameInfo // assente nei firmware senza gioco
 }
 
 export type BleStatus = {
@@ -68,7 +79,7 @@ export type BleStatus = {
   mx?: MatrixSettings // assente nei firmware vecchi, senza matrice
 }
 // Modifica alle impostazioni della matrice: solo i campi cambiati; per il meteo si manda solo la citta'.
-export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx' | 'timer' | 'night'>> & { wx?: WeatherPlace; night?: Partial<NightSettings> }
+export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx' | 'timer' | 'night' | 'game'>> & { wx?: WeatherPlace; night?: Partial<NightSettings> }
 export type Network = { s: string; r: number; l: boolean }
 
 export type BleEvent =
@@ -78,6 +89,7 @@ export type BleEvent =
   | { t: 'sent'; ok: boolean }
   | { t: 'msgsent'; ok: boolean } // risposta all'invio di un messaggio
   | { t: 'saved' }
+  | { t: 'run' } // il dinosauro e' partito
   | { t: 'incoming'; n: string; m?: string; d?: string } // segnale ricevuto (m = testo di un messaggio, d = disegno)
 
 export type BleCommand =
@@ -87,6 +99,7 @@ export type BleCommand =
   | { cmd: 'msg'; text?: string; draw?: string } // testo o disegno a tutte le altre matrici
   | ({ cmd: 'matrix' } & MatrixPatch)
   | ({ cmd: 'timer' } & TimerCommand)
+  | { cmd: 'game'; do: GameAction }
 
 export const bleSupported = () => typeof navigator !== 'undefined' && !!navigator.bluetooth
 
@@ -217,7 +230,11 @@ export class LampLink {
   // una scrittura alla volta: il Bluetooth non ne accetta due insieme
   send(cmd: BleCommand): Promise<void> {
     const data = new TextEncoder().encode(JSON.stringify(cmd))
-    this.queue = this.queue.then(() => this.rx?.writeValueWithResponse(data)).catch(() => {})
+    // il salto deve arrivare subito: se il display lo permette non aspetto la conferma
+    const fast = cmd.cmd === 'game' && cmd.do === 'jump' && this.rx?.properties.writeWithoutResponse
+    this.queue = this.queue
+      .then(() => (fast ? this.rx?.writeValueWithoutResponse(data) : this.rx?.writeValueWithResponse(data)))
+      .catch(() => {})
     return this.queue
   }
 }

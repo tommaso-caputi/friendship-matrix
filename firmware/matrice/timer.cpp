@@ -96,6 +96,8 @@ uint32_t timerLeftMs() {
 
 const char *timerAlert() { return alertText; }
 
+void timerHoldAlert() { alertStart = millis(); }
+
 bool timerDismiss() {
   if (!alertText) return false;
   alertText = nullptr;

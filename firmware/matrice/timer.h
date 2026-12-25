@@ -30,6 +30,7 @@ uint32_t timerLeftMs();
 uint32_t timerTotalMs();  // durata della fase attuale
 
 const char *timerAlert();  // testo dell'avviso da mostrare adesso, nullptr = nessuno
+void timerHoldAlert();       // l'avviso aspetta: ricomincia da capo
 bool timerDismiss();       // toglie l'avviso (tocco breve); false se non ce n'era uno
 
 void timerToJson(JsonObject o);  // senza "left", che cambia di continuo: lo aggiunge ble.cpp quando manda lo stato

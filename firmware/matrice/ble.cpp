@@ -2,6 +2,7 @@
 #include "net.h"
 #include "matrix.h"
 #include "timer.h"
+#include "dino.h"
 #include "display.h"
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -69,6 +70,8 @@ static const char *wifiName(WifiState w) {
 }
 
 static void sendStatus(bool force) {
+  // e' lungo e mandarlo blocca il loop anche per centinaia di ms: in corsa mai, basta l'avviso di bleLoop()
+  if (dinoState() == DinoState::Run) return;
   JsonDocument doc;
   doc["t"] = "status";
   doc["id"] = S.id;
@@ -143,6 +146,10 @@ static void handle(const char *line) {
   JsonDocument in;
   if (deserializeJson(in, line)) return;
   const char *cmd = in["cmd"] | "";
+  if (!strcmp(cmd, "game") && !strcmp(in["do"] | "", "jump")) {  // il piu' in fretta possibile: niente seriale, OLED o stato
+    dinoTouch();
+    return;
+  }
   Serial.printf("BLE: comando \"%s\"\n", cmd);
 
   if (!strcmp(cmd, "status")) sendStatus(true);
@@ -163,6 +170,11 @@ static void handle(const char *line) {
   }
   else if (!strcmp(cmd, "config")) netSetName(in["name"] | "");
   else if (!strcmp(cmd, "matrix")) matrixConfigure(in.as<JsonVariantConst>());
+  else if (!strcmp(cmd, "game")) {
+    if (!strcmp(in["do"] | "", "start")) dinoStart();
+    else dinoStop();
+    displayWake();
+  }
   else if (!strcmp(cmd, "timer")) {
     timerCommand(in.as<JsonVariantConst>());
     displayWake();
@@ -220,7 +232,7 @@ void bleBegin() {
 #if !defined(CONFIG_NIMBLE_ENABLED)
   tx->addDescriptor(new BLE2902());  // con NimBLE (C3, S3) lo aggiunge da solo
 #endif
-  BLECharacteristic *rx = svc->createCharacteristic(BLE_RX_UUID, BLECharacteristic::PROPERTY_WRITE);
+  BLECharacteristic *rx = svc->createCharacteristic(BLE_RX_UUID, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);  // NR = senza conferma, per i salti
   rx->setCallbacks(new RxCb());
   svc->start();
 
@@ -265,9 +277,18 @@ void bleLoop() {
 
   checkScan();
   if (!connected) return;
+  static bool wasRunning = false;
+  bool running = dinoState() == DinoState::Run;
+  if (running && !wasRunning) {  // partita iniziata (anche dal cuore): una riga corta al posto dello stato
+    JsonDocument doc;
+    doc["t"] = "run";
+    send(doc);
+  }
+  if (!running && wasRunning) lastStatus = "";  // finita: lo stato va rimandato anche se il punteggio e' lo stesso
+  wasRunning = running;
   if (millis() - lastStatusCheck > 1000) {
     lastStatusCheck = millis();
     sendStatus(false);
   }
-  if (S.logHead != sentLogHead || S.logCount != sentLogCount) sendLog();
+  if (!running && (S.logHead != sentLogHead || S.logCount != sentLogCount)) sendLog();
 }

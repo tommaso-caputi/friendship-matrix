@@ -40,6 +40,7 @@
 // ---------- Comportamento ----------
 #define TAP_MAX_MS 600                    // tocco breve  -> "ti penso" alle altre matrici
 #define DESK_MAX_MS 3000                  // tocco lungo  -> spegne/riaccende la matrice
+#define GAME_EXIT_MS 1500                 // tieni premuto mentre giochi -> esce dal gioco
 #define RESET_MS 10000                    // tieni premuto 10 s -> cancella il WiFi
 #define DISPLAY_DIM_MS (5UL * 60 * 1000)  // dopo 5 min senza eventi abbassa la luminosita' dell'OLED
 

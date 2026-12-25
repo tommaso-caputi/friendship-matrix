@@ -5,6 +5,7 @@
 #include "weather.h"
 #include "timer.h"
 #include "night.h"
+#include "dino.h"
 
 static MD_Parola P(MX_HW_TYPE, MX_PIN_DIN, MX_PIN_CLK, MX_PIN_CS, MX_DEVICES);
 static MD_MAX72XX *mx;
@@ -28,7 +29,6 @@ static bool dirty = true;            // la modalita' normale va ridisegnata
 static bool scrolling = false;
 
 enum class Fx : uint8_t { None, Incoming, Sent };
-static const uint8_t MESSAGE_REPEATS = 3;  // quante volte scorre un messaggio in arrivo
 static Fx fx = Fx::None;
 static uint32_t fxStart = 0, lastFrame = 0;
 static int lastFrameId = -1;
@@ -511,6 +511,80 @@ static void updateTimerAlert(bool force) {
   frameEnd();
 }
 
+// ---------- dinosauro ----------
+// Uguale in app/src/dino.ts (solo la posa ferma).
+static const char *const DINO_A[] = {"..##", "#.##", "###.", ".#.#"};
+static const char *const DINO_B[] = {"..##", "#.##", "###.", ".##."};
+
+static void drawDino() {
+  int h = dinoHeight();
+  uint32_t dist = dinoDistance();
+  bool legs = h == 0 && dist / 3 % 2;
+  sprite(legs ? DINO_B : DINO_A, 4, DINO_X, DINO_GROUND - 4 - h);
+  for (int x = 0; x < COLS; x++)
+    if ((x + dist) % 8) px(x, DINO_GROUND);  // un buco ogni 8 colonne: si vede che il terreno scorre
+  for (int i = 0; i < DINO_OBSTACLES; i++) {
+    const DinoObstacle &o = dinoObstacles()[i];
+    for (int x = 0; x < o.w; x++)
+      for (int y = 1; y <= o.h; y++) px(lroundf(o.x) + x, DINO_GROUND - y);
+  }
+}
+
+static void updateDino(bool force) {
+  static char msg[24];
+  static uint8_t lastPhase = 255;
+  static uint32_t lastDraw = 0;
+  enum : uint8_t { READY, RUN, CRASH, SCORE };
+  uint32_t t = dinoStateMs();
+  uint8_t phase = dinoState() == DinoState::Ready ? READY : dinoState() == DinoState::Run ? RUN : t < 900 ? CRASH : SCORE;
+  if (phase != lastPhase) force = true;
+  lastPhase = phase;
+
+  if (phase == SCORE) {  // il punteggio; se e' record scorre
+    if (force) {
+      if (dinoNewRecord()) {
+        snprintf(msg, sizeof(msg), "Record! %u %c", dinoScore(), HEART);
+        scrollStart(msg);
+      } else {
+        snprintf(msg, sizeof(msg), "%u", dinoScore());
+        printStatic(msg);
+      }
+    }
+    if (dinoNewRecord() && scrollStep()) scrollStart(msg);
+    return;
+  }
+  if (!force && millis() - lastDraw < 20) return;
+  lastDraw = millis();
+  frameBegin();
+  if (phase != CRASH || (t / 150) % 2 == 0) drawDino();
+  if (phase == READY) {  // a destra il record da battere
+    char n[6];
+    int len = snprintf(n, sizeof(n), "%u", dinoGroupBest());
+    if (n[0] != '0')
+      for (int i = 0; i < len; i++) sprite(TIMER_DIGITS[n[i] - '0'], 5, COLS - 5 * (len - i), 0);
+  }
+  frameEnd();
+}
+
+// Un giro del gioco; salva il mio record quando cambia (mai durante la corsa: scrivere in flash rallenta).
+static void tickDino() {
+  static uint16_t saved = 0;
+  static bool loaded = false;
+  if (!loaded) {
+    loaded = true;
+    saved = prefs.getUShort("dino", 0);
+    dinoSetBest(saved);
+  }
+  bool wasRunning = dinoState() == DinoState::Run;
+  dinoTick(dinoGroupBest());
+  if (wasRunning && dinoState() == DinoState::Over)
+    Serial.printf("Dinosauro: %u punti, pausa piu' lunga %u ms\n", dinoScore(), (unsigned)dinoMaxGap());
+  if (dinoBest() != saved && dinoState() != DinoState::Run) {
+    saved = dinoBest();
+    prefs.putUShort("dino", saved);
+  }
+}
+
 // ---------- interfaccia ----------
 
 void matrixBegin() {
@@ -564,7 +638,11 @@ void matrixUpdate() {
   uint32_t now = millis();
   timerTick();  // anche durante le animazioni: il tempo va avanti
   updateNight();
-  if (fx != Fx::None) {
+  tickDino();
+  if (dinoBusy()) {  // si sta giocando: segnali, messaggi e avvisi del timer partono appena finito
+    fxStart = now;
+    timerHoldAlert();
+  } else if (fx != Fx::None) {
     if (now - lastFrame < 10) return;
     lastFrame = now;
     bool running = fx == Fx::Incoming ? updateIncoming(now - fxStart) : updateSent(now - fxStart);
@@ -572,10 +650,10 @@ void matrixUpdate() {
     return;
   }
 
-  // dall'alto in basso: avviso del timer, timer, modalita' scelta
-  enum : uint8_t { MODE, TIMER, ALERT };
+  // dall'alto in basso: gioco in corso, avviso del timer, gioco fermo, timer, modalita' scelta
+  enum : uint8_t { MODE, TIMER, ALERT, GAME };
   static uint8_t layer = MODE;
-  uint8_t want = timerAlert() ? ALERT : timerShown() ? TIMER : MODE;
+  uint8_t want = dinoBusy() ? GAME : timerAlert() ? ALERT : dinoActive() ? GAME : timerShown() ? TIMER : MODE;
   if (want != layer) {
     layer = want;
     setLevel(layer == ALERT && bright < 8 ? 8 : bright);
@@ -585,7 +663,8 @@ void matrixUpdate() {
     updateMode();
     return;
   }
-  if (layer == ALERT) updateTimerAlert(dirty);
+  if (layer == GAME) updateDino(dirty);
+  else if (layer == ALERT) updateTimerAlert(dirty);
   else updateTimer(dirty);
   dirty = false;
 }
@@ -605,7 +684,7 @@ void matrixIncoming(const char *name) {
   P.displayClear();
 }
 
-void matrixMessage(const char *name, const char *text) {
+void matrixMessage(const char *name, const char *text, uint8_t repeats) {
   char n[24], m[MX_TEXT_MAX + 1];
   prepare(name, n, sizeof(n));
   prepare(text, m, sizeof(m));
@@ -613,8 +692,8 @@ void matrixMessage(const char *name, const char *text) {
   fx = Fx::Incoming;  // stessa animazione del segnale, cambia solo quello che scorre
   fxStart = millis();
   fxScroll = false;
-  fxRepeats = MESSAGE_REPEATS;
-  fxMaxMs = 3400 + 45000UL * MESSAGE_REPEATS;  // limite di sicurezza: 60 caratteri lenti stanno in ~40 s
+  fxRepeats = repeats;
+  fxMaxMs = 3400 + 45000UL * repeats;  // limite di sicurezza: 60 caratteri lenti stanno in ~40 s
   fxHasDraw = false;
   fxDrawStart = 0;
   lastFrameId = -1;
@@ -687,6 +766,7 @@ void matrixConfigure(JsonVariantConst c) {
   if (*m) {  // ha scelto una modalita': vuole vedere quella, anche di notte
     timerShow(false);
     nightReveal(true);
+    dinoStop();
   }
   if (!strcmp(m, "clock")) mode = MatrixMode::Clock;
   else if (!strcmp(m, "text")) mode = MatrixMode::Text;
@@ -723,4 +803,16 @@ void matrixToJson(JsonObject o) {
   weatherToJson(o["wx"].to<JsonObject>());
   timerToJson(o["timer"].to<JsonObject>());
   nightToJson(o["night"].to<JsonObject>());
+  JsonObject g = o["game"].to<JsonObject>();
+  static const char *const STATES[] = {"idle", "ready", "run", "over"};
+  g["state"] = STATES[(uint8_t)dinoState()];
+  g["score"] = dinoState() == DinoState::Run ? 0 : dinoScore();
+  g["best"] = dinoBest();
+  JsonArray others = g["others"].to<JsonArray>();
+  for (uint8_t i = 0; i < S.peerCount; i++)
+    if (S.peers[i].dinoBest) {
+      JsonObject p = others.add<JsonObject>();
+      p["n"] = S.peers[i].name;
+      p["b"] = S.peers[i].dinoBest;
+    }
 }

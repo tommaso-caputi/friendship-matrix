@@ -80,6 +80,10 @@ function AfterConnect() {
           <b>Disegna</b>: il disegno a schermo intero, da mandare anche agli amici.
         </li>
         <li>
+          <b>Gioca</b>: il dinosauro sul display. Parti e salta con il tasto <b>Salta</b> dell'app o toccando il cuore; tienilo premuto per uscire. I record
+          sono condivisi: se qualcuno batte quello di tutti, gli altri display lo annunciano.
+        </li>
+        <li>
           <b>Registro</b>: i segnali e i messaggi mandati (↑) e ricevuti (↓), anche quando l'app era chiusa. Il pallino rosso
           conta quelli nuovi.
         </li>

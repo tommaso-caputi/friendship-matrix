@@ -5,6 +5,7 @@
   Tocco lungo (~1 s)   -> spegne/riaccende la matrice (orologio o testo)
   Tieni premuto 10 s   -> cancella il WiFi (poi si riconfigura dall'app via Bluetooth)
 
+  Durante il dinosauro (si lancia dall'app) il tocco salta; tenendo premuto 1,5 s si esce.
   Durante l'avviso del timer il tocco breve toglie l'avviso (e non manda il segnale).
 
   Quando arriva un segnale da un'altra matrice: la matrice lampeggia, il cuore batte e scorre
@@ -22,10 +23,12 @@
 #include "ble.h"
 #include "weather.h"
 #include "timer.h"
+#include "dino.h"
 
 static bool wasDown = false;
 static uint32_t pressStart = 0;
 static uint32_t lastChange = 0;
+static bool gamePress = false;  // tocco usato dal gioco: non manda segnali e non cancella il WiFi
 static bool resetDone = false;  // il reset scatta una volta sola per pressione
 
 static void handleTouch() {
@@ -39,8 +42,11 @@ static void handleTouch() {
       pressStart = now;
       resetDone = false;
       displayWake();
+      gamePress = dinoActive();
+      if (gamePress) dinoTouch();  // subito, non al rilascio: nel salto contano i millisecondi
       return;
     }
+    if (gamePress) return;
     // rilasciato: decido in base a quanto e' durato
     uint32_t held = now - pressStart;
     if (held < TAP_MAX_MS && timerDismiss()) {
@@ -64,6 +70,10 @@ static void handleTouch() {
   // ancora premuto: dopo 3 s mostro il conto alla rovescia per il reset
   if (down) {
     uint32_t held = now - pressStart;
+    if (gamePress) {
+      if (held >= GAME_EXIT_MS && dinoActive()) dinoStop();
+      return;
+    }
     if (resetDone) return;
     if (held >= RESET_MS) {
       resetDone = true;
@@ -77,6 +87,9 @@ static void handleTouch() {
 
 void setup() {
   Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
+  Serial.setTxTimeoutMs(0);  // attaccata a un computer senza Serial Monitor non deve restare ad aspettare
+#endif
   delay(200);
   pinMode(PIN_TOUCH, INPUT_PULLDOWN);  // se il sensore non e' collegato, legge "non toccato"
   matrixBegin();

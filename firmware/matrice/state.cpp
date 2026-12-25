@@ -1,4 +1,5 @@
 #include "state.h"
+#include "dino.h"
 
 LampState S;
 
@@ -22,6 +23,15 @@ int matricesOnline() {
   for (uint8_t i = 0; i < S.peerCount; i++)
     if (S.peers[i].online && S.peers[i].matrix) n++;
   return n;
+}
+
+uint16_t dinoGroupBest(const char **name) {
+  uint16_t b = dinoBest();
+  const char *who = S.name;
+  for (uint8_t i = 0; i < S.peerCount; i++)
+    if (S.peers[i].dinoBest > b) b = S.peers[i].dinoBest, who = S.peers[i].name;
+  if (name) *name = who;
+  return b;
 }
 
 int peersOnline() {

@@ -3,6 +3,7 @@
 #include "icons.h"
 #include "timer.h"
 #include "night.h"
+#include "dino.h"
 #include <Wire.h>
 #include <WiFi.h>
 #include <Adafruit_GFX.h>
@@ -175,6 +176,26 @@ static void screenTimer() {
   textCentered(b, 41, 3);
 }
 
+static void screenGame() {
+  char b[32];
+  const char *who;
+  uint16_t record = dinoGroupBest(&who);
+  textCentered("Dinosauro", 0, 1);
+  oled.drawFastHLine(0, 11, 128, SSD1306_WHITE);
+  if (dinoState() == DinoState::Ready) {
+    textCentered("Tocca!", 20, 2);
+  } else {
+    snprintf(b, sizeof(b), "%u", dinoScore());
+    textCentered(b, 16, 3);
+  }
+  if (dinoState() == DinoState::Over && dinoNewRecord()) textCentered("NUOVO RECORD!", 43, 1);
+  else if (record) {
+    snprintf(b, sizeof(b), "Record %u %s", record, who);
+    textCentered(b, 43, 1);
+  }
+  textCentered(dinoState() == DinoState::Over ? "tocca per rigiocare" : "tieni premuto: esci", 56, 1);
+}
+
 static void screenMain() {
   // barra in alto: nome della matrice + stato rete
   oled.setTextSize(1);
@@ -337,7 +358,7 @@ void displayUpdate() {
   // durante l'animazione ~30 immagini al secondo, altrimenti 5 bastano
   bool anim = S.overlay == Overlay::Incoming ||
               (S.overlay == Overlay::Message && now - S.overlayStart < ANIM_INCOMING_MS);
-  uint32_t interval = anim ? 33 : 200;
+  uint32_t interval = dinoState() == DinoState::Run ? 400 : anim ? 33 : 200;  // disegnare blocca ~25 ms: in partita il meno possibile
   if (now - lastDraw < interval) return;
   lastDraw = now;
 
@@ -345,14 +366,16 @@ void displayUpdate() {
 
   // contro il burn-in dell'OLED: dopo un po' di calma abbassa la luminosita'
   uint32_t quiet = now - lastEvent;
-  if (nightBlank() && quiet > NIGHT_OFF_MS && S.overlay == Overlay::None && timerState() == TimerState::Idle) {
+  if (nightBlank() && quiet > NIGHT_OFF_MS && S.overlay == Overlay::None && timerState() == TimerState::Idle && !dinoActive()) {
     setLight(Light::Off);
     return;  // spento: inutile disegnare
   }
   setLight(nightActive() || quiet > DISPLAY_DIM_MS ? Light::Dim : Light::Full);
 
   oled.clearDisplay();
-  if (S.overlay != Overlay::None) screenOverlay();
+  if (dinoBusy()) screenGame();
+  else if (S.overlay != Overlay::None) screenOverlay();
+  else if (dinoActive()) screenGame();
   else if (S.wifi == WifiState::NotConfigured) screenSetup();
   else screenMain();
   oled.display();
