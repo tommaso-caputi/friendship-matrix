@@ -36,7 +36,18 @@ export const GAMES: Game[] = [
       x === 26 || x === 27 ? 0b10000111 : 0,
     ),
   },
+  {
+    id: 'reflex',
+    title: 'Riflessi',
+    icon: '⚡',
+    action: 'Tocca il cuore',
+    how: 'Il display si accende a sorpresa: vince chi tocca il cuore per primo. Sfida gli altri display (chi tocca il cuore accetta) o gioca da solo.',
+    cols: scene(['...##.', '..##..', '.##...', '#####.', '..##..', '.##...', '##....', '#.....'], 4, 0),
+  },
 ]
+
+// Nei riflessi il punteggio è 1000 - millisecondi (firmware/matrice/reflex.h), così il più alto resta il migliore.
+export const showScore = (id: GameId, points: number) => (id === 'reflex' ? (points ? `${1000 - points} ms` : '–') : `${points}`)
 
 export const gameActive = (g?: GamesInfo) => !!g && g.state !== 'idle'
 export const gameOf = (id: GameId) => GAMES.find((g) => g.id === id) ?? GAMES[0]

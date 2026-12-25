@@ -1,3 +1,4 @@
+#include "reflex.h"
 #include "net.h"
 #include "matrix.h"
 #include "display.h"
@@ -316,6 +317,13 @@ static void onMessage(char *topicIn, byte *payload, unsigned int len) {
     return;
   }
 
+  if (sscanf(rest, "duel/%6[0-9a-f]", pid) == 1) {
+    JsonDocument doc;
+    if (strcmp(pid, S.id) == 0 || len == 0 || deserializeJson(doc, buf)) return;
+    reflexMessage(pid, doc.as<JsonVariantConst>());
+    return;
+  }
+
   char gameKey[8] = "";
   if (sscanf(rest, "game/%7[a-z]/%6[0-9a-f]", gameKey, pid) == 2) {
     GameId g;
@@ -335,7 +343,7 @@ static void onMessage(char *topicIn, byte *payload, unsigned int len) {
     p->best[(uint8_t)g] = best;
     if (!fresh || best <= before) return;
     char text[48];  // qualcuno ha appena battuto il record di tutti
-    snprintf(text, sizeof(text), "record %s, %u!", gameRules(g).where, best);
+    snprintf(text, sizeof(text), g == GameId::Reflex ? "record %s, %u ms!" : "record %s, %u!", gameRules(g).where, gameShown(g, best));
     logAdd(false, p->name, timeValid() ? time(nullptr) : 0, text);
     matrixMessage(p->name, text, 1);
     showOverlay(Overlay::Message, ANIM_INCOMING_MS + 8000, p->name, 0, text);
@@ -400,6 +408,8 @@ static void mqttConnect() {
   topic(t, sizeof(t), "msg/+");
   mqtt.subscribe(t, 1);
   topic(t, sizeof(t), "game/+/+");
+  mqtt.subscribe(t, 1);
+  topic(t, sizeof(t), "duel/+");
   mqtt.subscribe(t, 1);
   subscribedAt = millis();
 }
@@ -475,6 +485,15 @@ bool netSendMessage(const char *text, const char *draw) {
   if (!mqtt.publish(t, payload, false)) return false;
   logAdd(true, S.name, now, isDraw ? "(disegno)" : text);
   return true;
+}
+
+void netSendDuel(JsonDocument &doc) {
+  if (!mqtt.connected()) return;
+  char t[96], payload[160];
+  doc["name"] = S.name;
+  serializeJson(doc, payload, sizeof(payload));
+  topic(t, sizeof(t), "duel/%s", S.id);
+  mqtt.publish(t, payload, false);
 }
 
 void netSaveWifi(const char *ssid, const char *pass) {

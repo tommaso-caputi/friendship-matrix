@@ -4,6 +4,7 @@
 #include "timer.h"
 #include "night.h"
 #include "game.h"
+#include "reflex.h"
 #include <Wire.h>
 #include <WiFi.h>
 #include <Adafruit_GFX.h>
@@ -184,13 +185,25 @@ static void screenGame() {
   oled.drawFastHLine(0, 11, 128, SSD1306_WHITE);
   if (gameState() == GameState::Ready) {
     textCentered("Tocca!", 20, 2);
+  } else if (gameId() == GameId::Reflex) {
+    if (gameState() == GameState::Over) reflexSummary(b, sizeof(b));
+    else if (reflexDuel()) snprintf(b, sizeof(b), "%u - %u", reflexWins(true), reflexWins(false));
+    else strlcpy(b, "Pronto?", sizeof(b));
+    textCentered(b, 20, strlen(b) > 10 ? 1 : 2);
   } else {
     snprintf(b, sizeof(b), "%u", gameScore());
     textCentered(b, 16, 3);
   }
-  if (gameState() == GameState::Over && gameNewRecord()) textCentered("NUOVO RECORD!", 43, 1);
+  if (gameId() == GameId::Reflex && gameState() == GameState::Ready) {
+    if (*reflexInvitedBy()) snprintf(b, sizeof(b), "%.12s ti sfida", reflexInvitedBy());
+    else strlcpy(b, "da solo, o aspetta", sizeof(b));
+    textCentered(b, 43, 1);
+  } else if (gameId() == GameId::Reflex && gameState() == GameState::Run && reflexDuel()) {
+    snprintf(b, sizeof(b), "contro %.12s", reflexRival());
+    textCentered(b, 43, 1);
+  } else if (gameState() == GameState::Over && gameNewRecord()) textCentered("NUOVO RECORD!", 43, 1);
   else if (record) {
-    snprintf(b, sizeof(b), "Record %u %s", record, who);
+    snprintf(b, sizeof(b), gameId() == GameId::Reflex ? "Record %u ms %.7s" : "Record %u %s", gameShown(gameId(), record), who);
     textCentered(b, 43, 1);
   }
   textCentered(gameState() == GameState::Over ? "tocca per rigiocare" : "tieni premuto: esci", 56, 1);

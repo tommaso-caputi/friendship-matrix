@@ -2,7 +2,8 @@
 // Serve per provare l'app senza hardware.
 //
 //   node tools/fake-lamp.mjs --name Marco
-//   (Invio = tocco, scrivi un testo + Invio = messaggio alle matrici, "/cuori" = disegno di prova, "/record tower 42" = record a un gioco (dino, tower, flappy), Ctrl+C per spegnerla)
+//   (Invio = tocco, scrivi un testo + Invio = messaggio alle matrici, "/cuori" = disegno di prova, "/record tower 42" = record a un gioco (dino, tower, flappy, reflex: 1000 - ms), Ctrl+C per spegnerla)
+//   Accetta da sola le sfide ai riflessi, con tempi a caso tra 200 e 450 ms.
 //
 // Opzioni: --name --id a1b2c3 --broker wss://... --user --pass
 import mqtt from 'mqtt'
@@ -63,7 +64,7 @@ c.on('connect', () => {
   publishInfo()
   c.publish(T.status, JSON.stringify({ ssid: 'WiFi finto', rssi: -58, ip: '127.0.0.1' }), { retain: true, qos: 1 })
   c.publish(T.log, JSON.stringify({ items: log }), { retain: true, qos: 1 })
-  c.subscribe([`${base}lamp/+/online`, `${base}lamp/+/info`, `${base}touch/+`, `${base}msg/+`, `${base}game/+/+`, T.set], { qos: 1 })
+  c.subscribe([`${base}lamp/+/online`, `${base}lamp/+/info`, `${base}touch/+`, `${base}msg/+`, `${base}game/+/+`, `${base}duel/+`, T.set], { qos: 1 })
 })
 c.on('error', (e) => console.error('errore:', e.message))
 
@@ -95,6 +96,23 @@ c.on('message', (topic, buf, packet) => {
     addLog('in', p.name, p.draw ? '(disegno)' : p.text)
     return
   }
+  const d = rest.match(/^duel\/([0-9a-f]{6})$/)
+  if (d && d[1] !== id && text) {
+    const p = JSON.parse(text)
+    const reply = (o) => c.publish(`${base}duel/${id}`, JSON.stringify({ ...o, to: d[1], name }))
+    if (p.do === 'invite') {
+      console.log(`⚡ ${p.name} mi sfida ai riflessi: accetto`)
+      setTimeout(() => reply({ do: 'join' }), 1500)
+    } else if (p.to === id && p.do === 'go') {
+      const ms = 200 + Math.floor(Math.random() * 250)
+      setTimeout(() => {
+        console.log(`   round ${p.r}: io ${ms} ms`)
+        reply({ do: 'time', r: p.r, ms })
+      }, p.wait + ms)
+    } else if (p.to === id && p.do === 'time') console.log(`   round ${p.r}: ${p.name} ${p.ms >= 3000 ? 'troppo presto' : p.ms >= 2000 ? 'non ha toccato' : p.ms + ' ms'}`)
+    else if (p.to === id && p.do === 'bye') console.log(`   ${p.name} ha lasciato la sfida`)
+    return
+  }
   const g = rest.match(/^game\/([a-z]+)\/([0-9a-f]{6})$/)
   if (g && g[2] !== id && text) {
     const p = JSON.parse(text)
@@ -113,7 +131,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     console.log('🎨 disegno inviato (quattro cuori)')
     return
   }
-  const r = text.match(/^\/record (dino|tower|flappy) (\d+)$/)
+  const r = text.match(/^\/record (dino|tower|flappy|reflex) (\d+)$/)
   if (r) {
     c.publish(T.game(r[1]), JSON.stringify({ name, best: +r[2] }), { retain: true, qos: 1 })
     console.log(`🎮 record pubblicato a ${r[1]}: ${r[2]}`)

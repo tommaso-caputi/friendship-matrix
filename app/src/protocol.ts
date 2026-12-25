@@ -7,7 +7,8 @@
 // fl1/<g>/touch/<id>        retained  {"name","ts"}
 // fl1/<g>/lamp/<id>/set               {"name"}
 // fl1/<g>/msg/<id>                    {"name","text","ts"}  messaggio a tutte le matrici (non retained)
-// fl1/<g>/game/<gioco>/<id> retained  {"name","best"}  record di ogni display (gioco = dino, tower, flappy)
+// fl1/<g>/game/<gioco>/<id> retained  {"name","best"}  record di ogni display (gioco = dino, tower, flappy, reflex)
+// fl1/<g>/duel/<id>                   sfida ai riflessi tra due display (firmware/matrice/reflex.h)
 //
 // Il gruppo <g> e' fisso, come nel firmware (GROUP in config.h).
 

@@ -3,6 +3,7 @@
 #include "matrix.h"
 #include "timer.h"
 #include "game.h"
+#include "reflex.h"
 #include "display.h"
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -147,7 +148,8 @@ static void handle(const char *line) {
   if (deserializeJson(in, line)) return;
   const char *cmd = in["cmd"] | "";
   if (!strcmp(cmd, "game") && !strcmp(in["do"] | "", "jump")) {  // il piu' in fretta possibile: niente seriale, OLED o stato
-    gameTouch();
+    // ai riflessi conta solo il cuore: dal telefono il tocco arriverebbe in ritardo
+    if (gameId() != GameId::Reflex || gameState() != GameState::Run) gameTouch();
     return;
   }
   Serial.printf("BLE: comando \"%s\"\n", cmd);
@@ -172,8 +174,10 @@ static void handle(const char *line) {
   else if (!strcmp(cmd, "matrix")) matrixConfigure(in.as<JsonVariantConst>());
   else if (!strcmp(cmd, "game")) {
     GameId g;
-    if (!strcmp(in["do"] | "", "start") && gameByKey(in["id"] | "dino", g)) gameStart(g);
-    else gameStop();
+    if (!strcmp(in["do"] | "", "start") && gameByKey(in["id"] | "dino", g)) {
+      if (g == GameId::Reflex) reflexOpen();
+      else gameStart(g);
+    } else gameStop();
     displayWake();
   }
   else if (!strcmp(cmd, "timer")) {

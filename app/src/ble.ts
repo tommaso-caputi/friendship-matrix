@@ -41,11 +41,12 @@ export type NightSettings = { on: boolean; from: number; to: number; off: boolea
 export type NightInfo = NightSettings & { now: boolean; blank: boolean }
 
 // Giochi: best = record di questo display, others = quelli degli altri. Durante la corsa lo stato non arriva, solo "run" alla partenza.
-export type GameId = 'dino' | 'tower' | 'flappy'
+export type GameId = 'dino' | 'tower' | 'flappy' | 'reflex'
 export type GamesInfo = {
   id: GameId // il gioco attuale, o l'ultimo
   state: 'idle' | 'ready' | 'run' | 'over'
   score: number
+  note?: string // riflessi: chi sfida, o com'è finita
   best: Partial<Record<GameId, number>>
   others: ({ n: string } & Partial<Record<GameId, number>>)[]
 }

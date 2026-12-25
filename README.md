@@ -107,10 +107,13 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    **Modalità notte**: in una fascia oraria i LED vanno al minimo oppure si spengono (`firmware/matrice/night.cpp`). Segnali, messaggi
    e timer si vedono lo stesso, al minimo. Anche l'OLED si abbassa; con "LED spenti" si spegne dopo 15 s e si riaccende al tocco o
    a un segnale. Con i LED spenti il tocco lungo li riaccende fino a fine notte. Serve l'ora da internet.
-   **Gioca** (scheda a parte): **dinosauro**, **torre** e **flappy** (regole in `firmware/matrice/dino.cpp`, `tower.cpp`, `flappy.cpp`, parte comune
+   **Gioca** (scheda a parte): **dinosauro**, **torre**, **flappy** e **riflessi** (regole in `firmware/matrice/dino.cpp`, `tower.cpp`, `flappy.cpp`, `reflex.cpp`, parte comune
    in `game.cpp`). Si lanciano dall'app, si gioca toccando il cuore o con il tasto grande dell'app, si esce tenendo premuto il cuore 1,5 s.
    Durante la partita il tocco non manda segnali; quelli in arrivo si vedono appena finita.
    Ogni display pubblica i propri record e chi batte quello di tutti viene annunciato sugli altri.
+   **Riflessi** è una sfida tra due display: chi lo lancia invita tutti, il primo che tocca il cuore accetta (chi ha lanciato può toccare
+   per giocare da solo). La matrice si accende a sorpresa, chi tocca prima vince il round; si arriva a 3. Toccare prima della luce = round perso.
+   Ogni display misura il proprio tempo, quindi il ritardo di internet non conta. Il record è il tempo migliore.
 3. Il riquadro WiFi dice se la matrice è connessa (rete, segnale, IP), si sta connettendo o non ci riesce (e perché).
 4. **Impostazioni WiFi**: nome della rete (scritto o scelto con *Cerca le reti vicine alla matrice*) e password →
    **Salva e riavvia la matrice**. La matrice salva, si riavvia e si collega al WiFi; l'app si ricollega da sola
@@ -151,7 +154,8 @@ Funzioni da aggiungere all'app:
 | `fl1/<g>/lamp/<id>/status` | sì | `{"ssid":"Casa","rssi":-60,"ip":"192.168.1.20"}` |
 | `fl1/<g>/lamp/<id>/log` | sì | `{"items":[{"d":"in","n":"Marco","ts":1765100000}, ...]}` (ultimi 10, più recente prima) |
 | `fl1/<g>/touch/<id>` | sì | `{"name":"Tommaso","ts":1765100000}` |
-| `fl1/<g>/game/<gioco>/<id>` | sì | `{"name":"Tommaso","best":42}`: record di ogni display a un gioco (`dino`, `tower`, `flappy`); quello del gruppo è il più alto |
+| `fl1/<g>/game/<gioco>/<id>` | sì | `{"name":"Tommaso","best":42}`: record di ogni display a un gioco (`dino`, `tower`, `flappy`, `reflex` = 1000 - ms); quello del gruppo è il più alto |
+| `fl1/<g>/duel/<id>` | no | sfida ai riflessi: `{"do":"invite","name":"Tommaso"}`, poi `join`, `go`, `time`, `bye`, `cancel` (dettagli in `reflex.h`) |
 | `fl1/<g>/lamp/<id>/set` | no | `{"name":".."}`: cambia nome |
 | `fl1/<g>/msg/<id>` | no | `{"name":"Tommaso","text":"Buon Natale <3","ts":1765100000}`: messaggio a tutte le matrici (le lampade non lo ascoltano); con `"draw":"<64 cifre hex>"` al posto di `text` è un disegno 32x8 (32 colonne da 8 bit, colonna 0 a sinistra, bit 0 in alto) |
 

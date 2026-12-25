@@ -8,6 +8,7 @@
 #include "dino.h"
 #include "tower.h"
 #include "flappy.h"
+#include "reflex.h"
 
 static MD_Parola P(MX_HW_TYPE, MX_PIN_DIN, MX_PIN_CLK, MX_PIN_CS, MX_DEVICES);
 static MD_MAX72XX *mx;
@@ -555,8 +556,43 @@ static void drawFlappy() {
 static const char *const READY_TOWER[] = {"..........", "...####...", "..........", "...####...", "..######..", ".########.", "##########", "##########"};
 static const char *const READY_BIRD[] = {"..........##", "..........##", ".###........", "##.##.......", "#######.....", ".####.......", "..........##", "..........##"};
 
+static const char *const READY_BOLT[] = {"...##.", "..##..", ".##...", "#####.", "..##..", ".##...", "##....", "#....."};
+static const char *const REFLEX_WON[] = {"..#..", ".###.", "#####", "..#..", "..#.."};
+static const char *const REFLEX_LOST[] = {"..#..", "..#..", "#####", ".###.", "..#.."};
+static const char *const REFLEX_BAD[] = {"#...#", ".#.#.", "..#..", ".#.#.", "#...#"};
+
+static void drawReflex() {
+  int mid = COLS / 2;
+  switch (reflexPhase()) {
+    case ReflexPhase::Sync:
+      for (int i = 0; i <= (int)(millis() / 300 % 3); i++) px(mid - 4 + i * 3, 3), px(mid - 3 + i * 3, 3);
+      return;
+    case ReflexPhase::Wait:  // un puntino da fissare
+      px(mid - 1, 3), px(mid, 3), px(mid - 1, 4), px(mid, 4);
+      break;
+    case ReflexPhase::Lit:  // non tutta accesa: con il 3V3 della scheda 256 LED insieme sono troppi
+      for (int x = mid - 6; x < mid + 6; x++)
+        for (int y = 0; y < 8; y++) px(x, y);
+      return;
+    case ReflexPhase::Result: {
+      char n[6];
+      uint16_t ms = reflexMs();
+      int len = ms ? snprintf(n, sizeof(n), "%u", ms) : 0;
+      int o = reflexOutcome(), x = (COLS - 5 * len - 5) / 2;
+      if (!ms) sprite(REFLEX_BAD, 5, x, 0);
+      else if (o) sprite(o > 0 ? REFLEX_WON : REFLEX_LOST, 5, x, 0);
+      for (int i = 0; i < len; i++) sprite(TIMER_DIGITS[n[i] - '0'], 5, x + 6 + 5 * i, 0);
+      break;
+    }
+  }
+  if (!reflexDuel()) return;  // in basso i round vinti: i miei da sinistra, i suoi da destra
+  for (int i = 0; i < reflexWins(true); i++) px(i * 3, 7), px(i * 3 + 1, 7);
+  for (int i = 0; i < reflexWins(false); i++) px(COLS - 1 - i * 3, 7), px(COLS - 2 - i * 3, 7);
+}
+
 static void drawGame() {
   switch (gameId()) {
+    case GameId::Reflex: drawReflex(); break;
     case GameId::Tower: drawTower(); break;
     case GameId::Flappy: drawFlappy(); break;
     default: drawDino();
@@ -565,6 +601,7 @@ static void drawGame() {
 
 static void drawReady() {
   switch (gameId()) {
+    case GameId::Reflex: sprite(READY_BOLT, 8, 4, 0); break;
     case GameId::Tower: sprite(READY_TOWER, 8, 2, 0); break;
     case GameId::Flappy: sprite(READY_BIRD, 8, 2, 0); break;
     default: drawDino();
@@ -572,14 +609,37 @@ static void drawReady() {
 }
 
 static void updateGame(bool force) {
-  static char msg[24];
+  static char msg[48];
+  static bool scroll = false;
   static uint8_t lastPhase = 255;
   static uint32_t lastDraw = 0;
-  enum : uint8_t { READY, RUN, CRASH, SCORE };
+  enum : uint8_t { READY, RUN, CRASH, SCORE, INVITED };
+  bool reflex = gameId() == GameId::Reflex;
   uint32_t t = gameStateMs();
-  uint8_t phase = gameState() == GameState::Ready ? READY : gameState() == GameState::Run ? RUN : t < 900 ? CRASH : SCORE;
+  uint8_t phase = gameState() == GameState::Ready ? READY : gameState() == GameState::Run ? RUN : t < 900 && !reflex ? CRASH : SCORE;
+  if (phase == READY && reflex && *reflexInvitedBy()) phase = INVITED;
   if (phase != lastPhase) force = true;
   lastPhase = phase;
+
+  if (phase == INVITED || (phase == SCORE && reflex)) {  // "Marco ti sfida!", oppure com'e' finita
+    if (force) {
+      char s[32];
+      if (phase == INVITED) {
+        prepare(reflexInvitedBy(), s, sizeof(s));
+        snprintf(msg, sizeof(msg), "%s ti sfida! Tocca!", s);
+      } else {
+        reflexSummary(s, sizeof(s));
+        if (gameNewRecord()) snprintf(msg, sizeof(msg), reflexDuel() ? "%s Record! %u ms %c" : "Record! %.0s%u ms %c", s, gameShown(gameId(), gameScore()), HEART);
+        else strlcpy(msg, s, sizeof(msg));
+      }
+      P.displayClear();
+      scroll = drawText(0, msg, false) > COLS;
+      if (scroll) scrollStart(msg);
+      else printStatic(msg);
+    }
+    if (scroll && scrollStep()) scrollStart(msg);
+    return;
+  }
 
   if (phase == SCORE) {  // il punteggio; se e' record scorre
     if (force) {
@@ -601,11 +661,12 @@ static void updateGame(bool force) {
   else if (phase == RUN || (t / 150) % 2 == 0) drawGame();
   if (phase == READY) {  // a destra il record da battere
     char n[6];
-    int len = snprintf(n, sizeof(n), "%u", groupBest(gameId()));
+    int len = snprintf(n, sizeof(n), "%u", gameShown(gameId(), groupBest(gameId())));
     if (n[0] != '0')
       for (int i = 0; i < len; i++) sprite(TIMER_DIGITS[n[i] - '0'], 5, COLS - 5 * (len - i), 0);
   }
   frameEnd();
+  if (phase == RUN && reflex) reflexLit();  // da adesso la luce si vede: parte il cronometro
 }
 
 // Un giro del gioco; salva i miei record quando cambiano (mai durante la corsa: scrivere in flash rallenta).
@@ -619,6 +680,7 @@ static void tickGame() {
       gameSetBest((GameId)i, saved[i]);
     }
   }
+  reflexLoop();
   bool wasRunning = gameState() == GameState::Run;
   gameTick(wasRunning ? groupBest(gameId()) : 0);
   if (gameState() == GameState::Run) return;
@@ -855,6 +917,15 @@ void matrixToJson(JsonObject o) {
   g["id"] = gameRules(gameId()).key;
   g["state"] = STATES[(uint8_t)gameState()];
   g["score"] = gameState() == GameState::Run ? 0 : gameScore();
+  if (gameId() == GameId::Reflex) {  // una riga pronta da mostrare
+    char note[48] = "";
+    if (gameState() == GameState::Ready && *reflexInvitedBy()) snprintf(note, sizeof(note), "%s ti sfida!", reflexInvitedBy());
+    else if (gameState() == GameState::Over) {
+      reflexSummary(note, sizeof(note));
+      if (reflexDuel()) snprintf(note + strlen(note), sizeof(note) - strlen(note), " con %s", reflexRival());
+    }
+    if (*note) g["note"] = note;
+  }
   JsonObject best = g["best"].to<JsonObject>();
   for (uint8_t k = 0; k < GAME_COUNT; k++) best[gameRules((GameId)k).key] = gameBest((GameId)k);
   JsonArray others = g["others"].to<JsonArray>();

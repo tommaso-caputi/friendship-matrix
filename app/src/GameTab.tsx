@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { BleStatus, GameCommand, GamesInfo } from './ble'
 import { MatrixPreview } from './MatrixCard'
-import { gameActive, gameOf, GAMES, ranking } from './games'
+import { gameActive, gameOf, GAMES, ranking, showScore } from './games'
 
 // Scheda "Gioca": sceglie e lancia un gioco sul display, fa da telecomando e mostra i record del gruppo.
 export function GameTab({ games, status, onGame }: { games: GamesInfo; status: BleStatus; onGame: (c: GameCommand) => void }) {
@@ -14,6 +14,19 @@ export function GameTab({ games, status, onGame }: { games: GamesInfo; status: B
   const id = active ? games.id : picked
   const game = gameOf(id)
   const over = games.state === 'over'
+  const reflex = id === 'reflex'
+  const known = id in games.best // i firmware vecchi non hanno tutti i giochi
+  const hint = over
+    ? (games.note ?? 'Partita finita.')
+    : !active
+      ? game.how
+      : !reflex
+        ? 'Guarda il display e gioca da qui, oppure toccando il cuore.'
+        : games.state === 'run'
+          ? 'Guarda il display e tocca il cuore appena si accende. Da qui non vale: arriverebbe in ritardo.'
+          : games.note
+            ? `${games.note} Tocca il cuore per accettare.`
+            : 'Sfida lanciata: aspetta che qualcuno accetti, oppure parti da solo.'
   const rank = ranking(games, id, status.name)
 
   return (
@@ -42,30 +55,32 @@ export function GameTab({ games, status, onGame }: { games: GamesInfo; status: B
       </div>
 
       <section className="card">
-        {over && <p className="timer-time">{games.score}</p>}
-        <p className="hint center">{over ? 'Partita finita.' : active ? 'Guarda il display e gioca da qui, oppure toccando il cuore.' : game.how}</p>
+        {over && <p className="timer-time">{showScore(id, games.score)}</p>}
+        <p className="hint center">{hint}</p>
         {active ? (
           <>
             {/* al tocco, non al rilascio: contano i millisecondi */}
             <button
               className="jump"
+              disabled={reflex && games.state === 'run'}
               onPointerDown={() => onGame({ do: 'jump' })}
               onKeyDown={(e) => {
                 if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) onGame({ do: 'jump' })
               }}
               onContextMenu={(e) => e.preventDefault()}
             >
-              {over ? 'Rigioca' : games.state === 'ready' ? 'Parti' : game.action}
+              {over ? 'Rigioca' : games.state === 'ready' ? (reflex && games.note ? 'Accetta' : reflex ? 'Parti da solo' : 'Parti') : game.action}
             </button>
             <button className="secondary" onClick={() => onGame({ do: 'stop' })}>
               Esci dal gioco
             </button>
           </>
         ) : (
-          <button className="primary" onClick={() => onGame({ do: 'start', id })}>
-            Gioca sul display
+          <button className="primary" disabled={!known} onClick={() => onGame({ do: 'start', id })}>
+            {reflex ? 'Lancia la sfida' : 'Gioca sul display'}
           </button>
         )}
+        {!known && <p className="hint warn">Per questo gioco va aggiornato il firmware del display.</p>}
       </section>
 
       <section className="card">
@@ -79,7 +94,7 @@ export function GameTab({ games, status, onGame }: { games: GamesInfo; status: B
                   {i === 0 ? '🏆 ' : ''}
                   {r.name}
                 </span>
-                <b>{r.best}</b>
+                <b>{showScore(id, r.best)}</b>
               </li>
             ))}
           </ol>

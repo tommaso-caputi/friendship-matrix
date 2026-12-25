@@ -31,6 +31,10 @@ static uint32_t lastChange = 0;
 static bool gamePress = false;  // tocco usato dal gioco: non manda segnali e non cancella il WiFi
 static bool resetDone = false;  // il reset scatta una volta sola per pressione
 
+// L'istante esatto del tocco, anche se in quel momento il loop sta disegnando sull'OLED (serve ai riflessi).
+static volatile uint32_t riseAt = 0;
+static void IRAM_ATTR onTouchRise() { riseAt = millis(); }
+
 static void handleTouch() {
   uint32_t now = millis();
   bool down = digitalRead(PIN_TOUCH) == HIGH;  // il TTP223 da' HIGH quando lo tocchi
@@ -43,7 +47,7 @@ static void handleTouch() {
       resetDone = false;
       displayWake();
       gamePress = gameActive();
-      if (gamePress) gameTouch();  // subito, non al rilascio: nei giochi contano i millisecondi
+      if (gamePress) gameTouch(now - riseAt < 200 ? riseAt : now);  // subito, non al rilascio: nei giochi contano i millisecondi
       return;
     }
     if (gamePress) return;
@@ -92,6 +96,7 @@ void setup() {
 #endif
   delay(200);
   pinMode(PIN_TOUCH, INPUT_PULLDOWN);  // se il sensore non e' collegato, legge "non toccato"
+  attachInterrupt(digitalPinToInterrupt(PIN_TOUCH), onTouchRise, RISING);
   matrixBegin();
   displayBegin();
   netBegin();

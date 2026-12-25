@@ -80,7 +80,7 @@ function AfterConnect() {
           <b>Disegna</b>: il disegno a schermo intero, da mandare anche agli amici.
         </li>
         <li>
-          <b>Gioca</b>: dinosauro, torre e flappy sul display. Si gioca con il tasto grande dell'app o toccando il cuore; tienilo premuto per uscire. I record
+          <b>Gioca</b>: dinosauro, torre, flappy e riflessi (una sfida tra due display: si accetta e si gioca toccando il cuore). Negli altri va bene anche il tasto grande dell'app; tienilo premuto per uscire. I record
           sono condivisi: se qualcuno batte quello di tutti, gli altri display lo annunciano.
         </li>
         <li>
