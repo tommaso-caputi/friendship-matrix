@@ -28,14 +28,12 @@ h1, h2, p { margin: 0; }
   gap: 18px;
 }
 
-/* ---------- barra in alto ---------- */
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.topbar h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+/* ---------- stato ---------- */
 .status { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .status.online .dot { background: #4cd964; }
 .status.connecting .dot { background: #ffc400; animation: blink 1s infinite; }
-.status.error .dot, .status.offline .dot { background: var(--danger); }
+.status.error .dot { background: var(--danger); }
 @keyframes blink { 50% { opacity: 0.3; } }
 
 /* ---------- bottoni ---------- */
@@ -74,18 +72,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: var(--card); border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
 .online-list .dot { width: 8px; height: 8px; border-radius: 50%; background: #4cd964; box-shadow: 0 0 6px #4cd96488; }
 
-/* ---------- lista matrici ---------- */
+/* ---------- titoli e liste ---------- */
 .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 6px 4px 8px; }
 .empty { color: var(--muted); font-size: 15px; padding: 0 4px; }
-.lamps { list-style: none; padding: 0; margin: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; }
-.lamps li + li { border-top: 1px solid var(--line); }
-.lamp { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: none; text-align: left; }
-.bulb { --c: var(--accent); width: 34px; height: 34px; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--c) 18%, var(--bg)); border: 2px solid color-mix(in srgb, var(--c) 40%, transparent); }
-.bulb.on { background: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 70%, transparent); border-color: transparent; }
-.lamp-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.lamp-name { font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lamp-sub { color: var(--muted); font-size: 14px; }
-.chev { color: var(--muted); font-size: 24px; }
 
 /* ---------- form ---------- */
 .card { background: var(--card); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -120,17 +109,10 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   animation: fade 0.2s, flash 0.5s steps(1) infinite; /* lampeggia come la matrice */
   font-size: 20px;
 }
-.incoming-name { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; }
 .heart.big { font-size: 110px; }
 @keyframes flash { 50% { filter: brightness(0.35); } }
 
-/* ---------- schede ---------- */
-.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-radius: 12px; padding: 3px; }
-.tabs button { background: none; padding: 9px; border-radius: 10px; font-weight: 600; color: var(--muted); }
-.tabs button.active { background: var(--line); color: var(--text); }
-
 .row { display: flex; align-items: center; justify-content: space-between; }
-.ble-start { display: flex; flex-direction: column; gap: 12px; padding: 40px 0; }
 
 /* stato in forma "etichetta: valore" */
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
@@ -138,8 +120,6 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .facts dd { margin: 0; }
 .wx-now { font-size: 17px; }
 .wx-now b { font-size: 34px; margin-right: 6px; }
-.good { color: #4cd964; }
-.bad { color: var(--danger); }
 
 /* registro */
 .log { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; }

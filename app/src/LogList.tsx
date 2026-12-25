@@ -1,4 +1,4 @@
-import type { LogItem } from './protocol'
+import type { LogItem } from './ble'
 import { timeAgo } from './time'
 
 // Registro dei segnali: "↓ da Marco" (ricevuto) o "↑ inviato"; per i messaggi anche il testo.

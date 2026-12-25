@@ -11,8 +11,8 @@ import {
   type MatrixPatch,
   type Network,
   type TimerCommand,
+  type LogItem,
 } from './ble'
-import type { LogItem } from './protocol'
 
 // auto = sto cercando da solo l'ultima matrice usata
 export type BleState = 'idle' | 'auto' | 'connecting' | 'connected' | 'restarting'

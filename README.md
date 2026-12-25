@@ -20,7 +20,7 @@ Quando arriva un segnale la **matrice** fa lampeggiare una cornice, fa battere u
 l'**OLED** fa un'animazione (cuore che batte, poi il nome) e, se l'app è collegata, la fa anche l'app.
 Il resto del tempo la matrice mostra l'**orologio**, il **meteo** (icona + temperatura della città scelta nell'app, da [Open-Meteo](https://open-meteo.com), aggiornato ogni 15 minuti, volendo alternato all'orologio), un **testo**, un **disegno** o resta spenta.
 Il display mostra: nome della matrice, l'icona del **Bluetooth** (con una piccola x se l'app non è collegata) e quella del **WiFi** (archi = segnale, barrata = non connessa, archi che si accendono in sequenza = si sta connettendo), quante altre matrici sono online, chi ti ha toccato per ultimo e quanto tempo fa.
-La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge via Bluetooth o via internet.
+La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge via Bluetooth.
 
 Dopo 15 minuti senza eventi l'OLED si spegne (`OLED_OFF_MS` in `config.h`); si riaccende al tocco o quando arriva qualcosa. La matrice resta accesa.
 Con l'OLED spento il primo tocco breve lo riaccende soltanto; da acceso ne basta uno per mandare il segnale.
@@ -79,7 +79,7 @@ Senza `secrets.h` il firmware usa il broker pubblico `broker.hivemq.com`, e in q
 
 ## Web app (`app/`)
 
-Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via internet" è in `app/da-riprendere/`):
+L'app parla con la matrice **solo via Bluetooth**:
 
 1. **Collegati alla matrice**: in alto a destra l'icona del Bluetooth diventa blu quando è collegata; toccandola,
    dopo una conferma, l'app si scollega (se è scollegata, toccandola si ricollega).
@@ -165,7 +165,7 @@ Funzioni da aggiungere all'app:
 In `info` le matrici aggiungono `"kind":"matrix"` (le lampade no): così si sa quante matrici possono ricevere i messaggi.
 Nel `log` i messaggi hanno anche `"m":"testo"`.
 
-Matrici, lampade e app stanno tutte nello stesso gruppo (quello delle lampade: si parlano); per cambiarlo si modifica `GROUP` nel firmware e `GROUP` in `app/src/protocol.ts`.
+Matrici e lampade stanno tutte nello stesso gruppo (si parlano); per cambiarlo si modifica `GROUP` nel firmware (e `group` in `app/tools/fake-lamp.mjs` per la matrice finta).
 
 ## Protocollo Bluetooth
 

@@ -1,7 +1,7 @@
 // Collegamento Bluetooth con una matrice (Web Bluetooth: Bluefy su iPhone, Chrome su Mac/Android).
 // Protocollo: righe JSON, descritto in firmware/matrice/ble.h.
 
-import type { LogItem } from './protocol'
+export type LogItem = { d: 'in' | 'out'; n: string; ts: number; m?: string } // m = testo dei messaggi
 
 export const SERVICE = 'c21f0001-1178-41ee-8f59-90e32e113b7e'
 const RX = 'c21f0002-1178-41ee-8f59-90e32e113b7e' // app -> matrice
