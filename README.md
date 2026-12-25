@@ -23,6 +23,7 @@ Il display mostra: nome della matrice, l'icona del **Bluetooth** (con una piccol
 La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge via Bluetooth o via internet.
 
 Dopo 15 minuti senza eventi l'OLED si spegne (`OLED_OFF_MS` in `config.h`); si riaccende al tocco o quando arriva qualcosa. La matrice resta accesa.
+Con l'OLED spento il primo tocco breve lo riaccende soltanto; da acceso ne basta uno per mandare il segnale.
 
 ## Collegamenti
 

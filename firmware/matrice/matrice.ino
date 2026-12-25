@@ -2,6 +2,7 @@
   Friendship lamp: matrice LED davanti, OLED e touch sopra, rete tra piu' matrici.
 
   Tocco breve          -> le altre matrici del gruppo ricevono il segnale
+  (con l'OLED spento il primo tocco breve lo riaccende soltanto)
   Tocco lungo (~1 s)   -> spegne/riaccende la matrice (orologio o testo)
   Tieni premuto 10 s   -> cancella il WiFi (poi si riconfigura dall'app via Bluetooth)
 
@@ -29,6 +30,7 @@ static bool wasDown = false;
 static uint32_t pressStart = 0;
 static uint32_t lastChange = 0;
 static bool gamePress = false;  // tocco usato dal gioco: non manda segnali e non cancella il WiFi
+static bool wakePress = false;  // tocco che ha riacceso l'OLED: se e' breve non fa altro
 static bool resetDone = false;  // il reset scatta una volta sola per pressione
 
 // L'istante esatto del tocco, anche se in quel momento il loop sta disegnando sull'OLED (serve ai riflessi).
@@ -45,6 +47,7 @@ static void handleTouch() {
     if (down) {
       pressStart = now;
       resetDone = false;
+      wakePress = displayIsOff();  // prima di riaccenderlo
       displayWake();
       gamePress = gameActive();
       if (gamePress) gameTouch(now - riseAt < 200 ? riseAt : now);  // subito, non al rilascio: nei giochi contano i millisecondi
@@ -53,7 +56,9 @@ static void handleTouch() {
     if (gamePress) return;
     // rilasciato: decido in base a quanto e' durato
     uint32_t held = now - pressStart;
-    if (held < TAP_MAX_MS && timerDismiss()) {
+    if (held < TAP_MAX_MS && wakePress) {
+      // l'OLED era spento: questo tocco lo ha solo riacceso, il prossimo manda il segnale
+    } else if (held < TAP_MAX_MS && timerDismiss()) {
       // c'era l'avviso del timer: il tocco lo toglie e non manda il segnale
     } else if (held < TAP_MAX_MS) {
       if (netSendTouch()) {

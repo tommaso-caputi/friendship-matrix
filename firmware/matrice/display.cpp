@@ -43,6 +43,8 @@ bool displayBegin() {
   return true;
 }
 
+bool displayIsOff() { return light == Light::Off; }
+
 void displayWake() {
   lastEvent = millis();
   if (ok) setLight(nightActive() ? Light::Dim : Light::Full);
