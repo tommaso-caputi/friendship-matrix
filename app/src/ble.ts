@@ -35,6 +35,11 @@ export type TimerCommand =
   | { do: 'start'; kind: 'timer'; min: number }
   | { do: 'start'; kind: 'pomo'; work: number; rest: number; rounds: number }
 
+// Modalita' notte: from/to in minuti da mezzanotte, off = LED spenti invece che al minimo.
+export type NightSettings = { on: boolean; from: number; to: number; off: boolean }
+// now = siamo nella fascia, blank = adesso i LED sono spenti (lo dice il display)
+export type NightInfo = NightSettings & { now: boolean; blank: boolean }
+
 export type MatrixSettings = {
   mode: MatrixMode
   text: string
@@ -44,6 +49,7 @@ export type MatrixSettings = {
   alt?: boolean // Meteo: alterna con l'orologio (assente nei firmware senza meteo)
   wx?: WeatherInfo | Record<string, never> // vuoto = nessuna citta' scelta
   timer?: TimerInfo // assente nei firmware senza timer
+  night?: NightInfo // assente nei firmware senza modalita' notte
 }
 
 export type BleStatus = {
@@ -62,7 +68,7 @@ export type BleStatus = {
   mx?: MatrixSettings // assente nei firmware vecchi, senza matrice
 }
 // Modifica alle impostazioni della matrice: solo i campi cambiati; per il meteo si manda solo la citta'.
-export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx' | 'timer'>> & { wx?: WeatherPlace }
+export type MatrixPatch = Partial<Omit<MatrixSettings, 'wx' | 'timer' | 'night'>> & { wx?: WeatherPlace; night?: Partial<NightSettings> }
 export type Network = { s: string; r: number; l: boolean }
 
 export type BleEvent =

@@ -405,3 +405,8 @@ input:focus::placeholder { color: transparent; }
 .stepper span { flex: 1; }
 .stepper output { min-width: 40px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stepper button { width: 44px; height: 44px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 22px; }
+
+/* ---------- modalita' notte ---------- */
+.time-row { display: flex; gap: 8px; }
+.time-row label { flex: 1; min-width: 0; }
+.time-row input { width: 100%; min-width: 0; color-scheme: dark; }

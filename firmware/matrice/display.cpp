@@ -2,6 +2,7 @@
 #include "anim.h"
 #include "icons.h"
 #include "timer.h"
+#include "night.h"
 #include <Wire.h>
 #include <WiFi.h>
 #include <Adafruit_GFX.h>
@@ -10,7 +11,18 @@
 static Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 static bool ok = false;
 static uint32_t lastDraw = 0, lastEvent = 0;
-static bool dimmed = false;
+// Quanta luce fa l'OLED: normale, bassa (dopo un po' di calma, o di notte), spento (notte con i LED spenti)
+enum class Light : uint8_t { Full, Dim, Off };
+static Light light = Light::Full;
+static const uint32_t NIGHT_OFF_MS = 15000;  // di notte: dopo quanto si rispegne
+
+static void setLight(Light want) {
+  if (want == light) return;
+  if (light == Light::Off) oled.ssd1306_command(SSD1306_DISPLAYON);
+  if (want == Light::Off) oled.ssd1306_command(SSD1306_DISPLAYOFF);
+  else oled.dim(want == Light::Dim);
+  light = want;
+}
 
 bool displayBegin() {
   Wire.begin(PIN_SDA, PIN_SCL);
@@ -31,10 +43,7 @@ bool displayBegin() {
 
 void displayWake() {
   lastEvent = millis();
-  if (ok && dimmed) {
-    oled.dim(false);
-    dimmed = false;
-  }
+  if (ok) setLight(nightActive() ? Light::Dim : Light::Full);
 }
 
 // ---------- piccoli disegni ----------
@@ -335,10 +344,12 @@ void displayUpdate() {
   if (S.overlay != Overlay::None && (int32_t)(now - S.overlayUntil) >= 0) S.overlay = Overlay::None;
 
   // contro il burn-in dell'OLED: dopo un po' di calma abbassa la luminosita'
-  if (!dimmed && now - lastEvent > DISPLAY_DIM_MS) {
-    oled.dim(true);
-    dimmed = true;
+  uint32_t quiet = now - lastEvent;
+  if (nightBlank() && quiet > NIGHT_OFF_MS && S.overlay == Overlay::None && timerState() == TimerState::Idle) {
+    setLight(Light::Off);
+    return;  // spento: inutile disegnare
   }
+  setLight(nightActive() || quiet > DISPLAY_DIM_MS ? Light::Dim : Light::Full);
 
   oled.clearDisplay();
   if (S.overlay != Overlay::None) screenOverlay();

@@ -23,5 +23,5 @@ int matrixCleanText(const char *in, char *out, size_t n);  // tiene solo i carat
 void matrixSent();                        // conferma breve del mio segnale
 void matrixToggle();                      // tocco lungo: spegne / riaccende con la modalita' di prima
 bool matrixIsOn();
-void matrixConfigure(JsonVariantConst c);  // dall'app: {"mode","text","draw","bright","speed","alt","wx"}, solo i campi presenti
+void matrixConfigure(JsonVariantConst c);  // dall'app: {"mode","text","draw","bright","speed","alt","wx","night"}, solo i campi presenti
 void matrixToJson(JsonObject o);

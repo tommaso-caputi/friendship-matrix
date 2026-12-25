@@ -183,7 +183,9 @@ export function useLampBle() {
   const setMatrix = useCallback((patch: MatrixPatch) => {
     setStatus((s) => {
       if (!s?.mx) return s
-      const mx = { ...s.mx, ...patch }
+      const { night, ...rest } = patch
+      const mx = { ...s.mx, ...rest }
+      if (mx.night) mx.night = { ...mx.night, ...night, ...(patch.mode ? { blank: false } : {}) } // scegliere una modalita' riaccende i LED
       if (patch.mode && mx.timer) mx.timer = { ...mx.timer, shown: false } // come il firmware: la modalita' copre il timer
       return { ...s, mx }
     })

@@ -4,6 +4,7 @@
 #include <Preferences.h>
 #include "weather.h"
 #include "timer.h"
+#include "night.h"
 
 static MD_Parola P(MX_HW_TYPE, MX_PIN_DIN, MX_PIN_CLK, MX_PIN_CS, MX_DEVICES);
 static MD_MAX72XX *mx;
@@ -39,6 +40,9 @@ static uint8_t fxDraw[32];          // disegno arrivato da un'altra matrice
 static bool fxHasDraw = false;      // dopo il nome mostro fxDraw
 static uint32_t fxDrawStart = 0;    // 0 = non ancora mostrato
 static const uint32_t DRAW_SHOW_MS = 10000;
+
+// Luminosita' 0-15; di notte sempre al minimo, anche per segnali e avvisi.
+static void setLevel(uint8_t v) { P.setIntensity(nightActive() ? 0 : v); }
 
 static const char *modeName(MatrixMode m) {
   switch (m) {
@@ -77,6 +81,7 @@ static void save() {
   prefs.putUChar("speed", speed);
   prefs.putBytes("draw", drawing, sizeof(drawing));
   prefs.putBool("alt", alt);
+  prefs.putUInt("night", nightPack());
 }
 
 // Legge un carattere UTF-8 da s[i], avanza i. Ritorna il codice (0xFFFD se non valido).
@@ -207,7 +212,7 @@ static bool beatBig(uint32_t ms) {
 
 static void endFx() {
   fx = Fx::None;
-  P.setIntensity(bright);
+  setLevel(bright);
   P.displayClear();
   dirty = true;
 }
@@ -220,7 +225,7 @@ static bool updateIncoming(uint32_t t) {
   if (t >= BEAT_END) {  // 3) scorre il nome
     if (!fxScroll) {
       fxScroll = true;
-      P.setIntensity(bright < 6 ? 6 : bright);
+      setLevel(bright < 6 ? 6 : bright);
       P.displayClear();
       scrollStart(fxMsg);
     }
@@ -231,7 +236,7 @@ static bool updateIncoming(uint32_t t) {
     if (--fxRepeats == 0) {
       if (!fxHasDraw) return false;
       fxDrawStart = t ? t : 1;
-      P.setIntensity(bright < 4 ? 4 : bright);
+      setLevel(bright < 4 ? 4 : bright);
       showCols(fxDraw);
       return true;
     }
@@ -249,7 +254,7 @@ static bool updateIncoming(uint32_t t) {
       border();
       sprite(HEART_SMALL, 5, COLS / 2 - 2, 2);
     }
-    P.setIntensity(10);
+    setLevel(10);
   } else {
     uint32_t b = t - FLASH_END;
     bool big = beatBig(b);
@@ -258,7 +263,7 @@ static bool updateIncoming(uint32_t t) {
     // due cuoricini ai lati che si accendono a turno
     bool left = (b / 500) % 2 == 0;
     sprite(HEART_SMALL, 5, left ? 3 : COLS - 8, 2);
-    P.setIntensity(big ? 12 : (bright < 4 ? 4 : bright));
+    setLevel(big ? 12 : (bright < 4 ? 4 : bright));
   }
   frameEnd();
   return true;
@@ -394,7 +399,7 @@ static void showWeather() {
 
 static void updateMode() {
 
-  if (mode == MatrixMode::Off) {
+  if (mode == MatrixMode::Off || nightBlank()) {
     if (dirty) P.displayClear();
     dirty = false;
     return;
@@ -513,6 +518,7 @@ void matrixBegin() {
   mode = (MatrixMode)constrain(prefs.getUChar("mode", 0), 0, 4);
   lastOn = (MatrixMode)constrain(prefs.getUChar("last", 0), 0, 4);
   alt = prefs.getBool("alt", true);
+  nightUnpack(prefs.getUInt("night", nightPack()));
   if (lastOn == MatrixMode::Off) lastOn = MatrixMode::Clock;
   memset(drawing, 0, sizeof(drawing));
   if (prefs.getBytesLength("draw") == sizeof(drawing)) prefs.getBytes("draw", drawing, sizeof(drawing));
@@ -526,15 +532,38 @@ void matrixBegin() {
 
   P.begin();
   mx = P.getGraphicObject();
-  P.setIntensity(bright);
+  setLevel(bright);
   P.setCharSpacing(1);
   P.displayClear();
+  dirty = true;
+}
+
+// Controlla l'ora una volta al secondo; quando la notte comincia o finisce ridisegna con la luce giusta.
+static void updateNight() {
+  static uint32_t last = 0;
+  static uint8_t was = 0;
+  if (millis() - last >= 1000 || !last) {
+    last = millis() | 1;
+    int m = -1;
+    if (timeValid()) {
+      time_t now = time(nullptr);
+      struct tm tm;
+      localtime_r(&now, &tm);
+      m = tm.tm_hour * 60 + tm.tm_min;
+    }
+    nightTick(m);
+  }
+  uint8_t is = nightActive() | nightBlank() << 1;
+  if (is == was || fx != Fx::None) return;  // durante un'animazione aspetto che finisca
+  was = is;
+  setLevel(bright);
   dirty = true;
 }
 
 void matrixUpdate() {
   uint32_t now = millis();
   timerTick();  // anche durante le animazioni: il tempo va avanti
+  updateNight();
   if (fx != Fx::None) {
     if (now - lastFrame < 10) return;
     lastFrame = now;
@@ -549,7 +578,7 @@ void matrixUpdate() {
   uint8_t want = timerAlert() ? ALERT : timerShown() ? TIMER : MODE;
   if (want != layer) {
     layer = want;
-    P.setIntensity(layer == ALERT && bright < 8 ? 8 : bright);
+    setLevel(layer == ALERT && bright < 8 ? 8 : bright);
     dirty = true;
   }
   if (layer == MODE) {
@@ -631,6 +660,14 @@ void matrixSent() {
 }
 
 void matrixToggle() {
+  // notte con i LED spenti: il tocco lungo li riaccende (o rispegne) solo per stanotte
+  if (nightCanBlank() && mode != MatrixMode::Off) {
+    bool show = !matrixIsOn();
+    nightReveal(show);
+    timerShow(show);
+    dirty = true;
+    return;
+  }
   if (!matrixIsOn()) {
     mode = lastOn;
     timerShow(true);  // se c'e' un timer in corso torna lui
@@ -643,11 +680,14 @@ void matrixToggle() {
   save();
 }
 
-bool matrixIsOn() { return timerShown() || mode != MatrixMode::Off; }
+bool matrixIsOn() { return timerShown() || (mode != MatrixMode::Off && !nightBlank()); }
 
 void matrixConfigure(JsonVariantConst c) {
   const char *m = c["mode"] | "";
-  if (*m) timerShow(false);  // ha scelto una modalita': vuole vedere quella
+  if (*m) {  // ha scelto una modalita': vuole vedere quella, anche di notte
+    timerShow(false);
+    nightReveal(true);
+  }
   if (!strcmp(m, "clock")) mode = MatrixMode::Clock;
   else if (!strcmp(m, "text")) mode = MatrixMode::Text;
   else if (!strcmp(m, "off")) mode = MatrixMode::Off;
@@ -664,8 +704,9 @@ void matrixConfigure(JsonVariantConst c) {
   if (c["speed"].is<int>()) speed = constrain(c["speed"].as<int>(), 1, 5);
   if (c["alt"].is<bool>()) alt = c["alt"];
   if (c["wx"].is<JsonObjectConst>()) weatherConfigure(c["wx"]);
+  if (c["night"].is<JsonObjectConst>()) nightConfigure(c["night"]);
 
-  if (fx == Fx::None) P.setIntensity(bright);
+  if (fx == Fx::None) setLevel(bright);
   dirty = true;
   save();
 }
@@ -681,4 +722,5 @@ void matrixToJson(JsonObject o) {
   o["alt"] = alt;
   weatherToJson(o["wx"].to<JsonObject>());
   timerToJson(o["timer"].to<JsonObject>());
+  nightToJson(o["night"].to<JsonObject>());
 }

@@ -93,6 +93,9 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    **Timer**: conto alla rovescia (1-180 minuti) o **pomodoro** (lavoro, pausa, cicli). Copre la modalità scelta e alla fine
    il display torna a quella; scegliendo un'altra modalità continua di nascosto. Lo tiene il display (`firmware/matrice/timer.cpp`):
    funziona anche senza internet e con l'app chiusa, ma si perde se si riavvia. L'avviso è solo visivo (30 s, 6 s tra lavoro e pausa).
+   **Modalità notte**: in una fascia oraria i LED vanno al minimo oppure si spengono (`firmware/matrice/night.cpp`). Segnali, messaggi
+   e timer si vedono lo stesso, al minimo. Anche l'OLED si abbassa; con "LED spenti" si spegne dopo 15 s e si riaccende al tocco o
+   a un segnale. Con i LED spenti il tocco lungo li riaccende fino a fine notte. Serve l'ora da internet.
 3. Il riquadro WiFi dice se la matrice è connessa (rete, segnale, IP), si sta connettendo o non ci riesce (e perché).
 4. **Impostazioni WiFi**: nome della rete (scritto o scelto con *Cerca le reti vicine alla matrice*) e password →
    **Salva e riavvia la matrice**. La matrice salva, si riavvia e si collega al WiFi; l'app si ricollega da sola

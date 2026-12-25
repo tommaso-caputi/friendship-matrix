@@ -7,7 +7,7 @@ import { SettingsSheet } from './SettingsSheet'
 import { ConfirmDialog } from './ConfirmDialog'
 import { LogList } from './LogList'
 import { IncomingAnimation } from './IncomingAnimation'
-import { MatrixPreview, MatrixTab, useLiveCols } from './MatrixCard'
+import { liveBright, MatrixPreview, MatrixTab, useLiveCols } from './MatrixCard'
 import { DrawTab } from './DrawTab'
 
 type Tab = 'home' | 'matrix' | 'draw' | 'log'
@@ -227,7 +227,7 @@ function NowShowing({ mx, onOpen }: { mx: MatrixSettings; onOpen: () => void }) 
   return (
     <button className="card now-showing" onClick={onOpen}>
       <span className="section-title">Sul tuo display</span>
-      <MatrixPreview cols={cols} bright={mx.bright} />
+      <MatrixPreview cols={cols} bright={liveBright(mx)} />
     </button>
   )
 }

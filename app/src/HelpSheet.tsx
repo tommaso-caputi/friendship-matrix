@@ -110,6 +110,12 @@ function AfterConnect() {
         </li>
       </ul>
 
+      <h3>Modalità notte</h3>
+      <p>
+        In fondo alla scheda Display: scegli gli orari e se i LED devono andare al minimo o spegnersi. Segnali e messaggi si
+        vedono lo stesso, con poca luce. Se sono spenti, un <b>tocco lungo</b> sul cuore li riaccende fino a fine notte.
+      </p>
+
       <h3>Disegnare</h3>
       <p>
         Tocca <b>Disegna a schermo intero</b> e gira il telefono in orizzontale: funziona anche con il blocco della rotazione.

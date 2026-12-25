@@ -4,6 +4,7 @@ import { clampBytes, columns, hexToCols } from './matrixText'
 import { weatherCols } from './weather'
 import { WeatherPanel } from './WeatherPanel'
 import { TimerPanel } from './TimerPanel'
+import { NightCard } from './NightCard'
 import { timerActive, timerCols, timerVisible } from './timer'
 
 const COLS = 32
@@ -37,6 +38,9 @@ export function MatrixPreview({ cols, bright, className = '' }: { cols: number[]
     </svg>
   )
 }
+
+// Luminosita' vera in questo momento: di notte e' sempre al minimo.
+export const liveBright = (mx: MatrixSettings) => (mx.night?.now ? 0 : mx.bright)
 
 // Quello che la matrice sta mostrando adesso, ricostruito nell'app (orologio, meteo, testo che scorre...).
 // text = testo da mostrare in modalita' Testo (la bozza che stai scrivendo, se c'e').
@@ -75,6 +79,7 @@ export function useLiveCols(mx: MatrixSettings, text = mx.text): number[] {
     return centered(columns(`${hh}${now.getSeconds() % 2 ? ' ' : ':'}${mm}`))
   }
   if (timer) return timerCols(timer, ms)
+  if (mx.night?.blank) return Array(COLS).fill(0)
   switch (mx.mode) {
     case 'clock':
       return clock()
@@ -165,7 +170,7 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
   return (
     <>
       <section className="preview-hero">
-        <MatrixPreview cols={cols} bright={bright} className="large" />
+        <MatrixPreview cols={cols} bright={liveBright({ ...mx, bright })} className="large" />
         <p className="hint center">{modeCaption(mx)}</p>
       </section>
 
@@ -285,14 +290,18 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
               }}
             />
           </label>
+          {mx.night?.now && <p className="hint">Adesso è notte: i LED restano al minimo, questa vale di giorno.</p>}
         </section>
       )}
+
+      {mx.night && <NightCard night={mx.night} clock={status.clock} onChange={(night) => onChange({ night })} />}
     </>
   )
 }
 
 function modeCaption(mx: MatrixSettings) {
   if (timerVisible(mx.timer)) return mx.timer?.kind === 'pomo' ? 'Pomodoro' : 'Timer'
+  if (mx.night?.blank && mx.mode !== 'off') return 'Modalità notte: LED spenti'
   switch (mx.mode) {
     case 'clock':
       return 'Orologio'
