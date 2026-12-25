@@ -22,6 +22,8 @@ Il resto del tempo la matrice mostra l'**orologio**, il **meteo** (icona + tempe
 Il display mostra: nome della matrice, l'icona del **Bluetooth** (con una piccola x se l'app non è collegata) e quella del **WiFi** (archi = segnale, barrata = non connessa, archi che si accendono in sequenza = si sta connettendo), quante altre matrici sono online, chi ti ha toccato per ultimo e quanto tempo fa.
 La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge via Bluetooth o via internet.
 
+Dopo 15 minuti senza eventi l'OLED si spegne (`OLED_OFF_MS` in `config.h`); si riaccende al tocco o quando arriva qualcosa. La matrice resta accesa.
+
 ## Collegamenti
 
 | | ESP32 classico | ESP32-C3 Super Mini | ESP32-S3 |

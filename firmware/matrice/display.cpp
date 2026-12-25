@@ -13,7 +13,7 @@
 static Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 static bool ok = false;
 static uint32_t lastDraw = 0, lastEvent = 0;
-// Quanta luce fa l'OLED: normale, bassa (dopo un po' di calma, o di notte), spento (notte con i LED spenti)
+// Quanta luce fa l'OLED: normale, bassa (di notte), spento (dopo 15 min di calma, o di notte con i LED spenti)
 enum class Light : uint8_t { Full, Dim, Off };
 static Light light = Light::Full;
 static const uint32_t NIGHT_OFF_MS = 15000;  // di notte: dopo quanto si rispegne
@@ -377,9 +377,9 @@ void displayUpdate() {
 
   if (S.overlay != Overlay::None && (int32_t)(now - S.overlayUntil) >= 0) S.overlay = Overlay::None;
 
-  // sempre a piena luce; solo di notte si abbassa, o si spegne insieme ai LED
+  // contro il burn-in: spento dopo un po' di calma (di notte con i LED spenti quasi subito), displayWake() lo riaccende
   uint32_t quiet = now - lastEvent;
-  if (nightBlank() && quiet > NIGHT_OFF_MS && S.overlay == Overlay::None && timerState() == TimerState::Idle && !gameActive()) {
+  if (quiet > (nightBlank() ? NIGHT_OFF_MS : OLED_OFF_MS) && S.overlay == Overlay::None && timerState() == TimerState::Idle && !gameActive()) {
     setLight(Light::Off);
     return;  // spento: inutile disegnare
   }

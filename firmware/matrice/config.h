@@ -41,6 +41,7 @@
 #define TAP_MAX_MS 600                    // tocco breve  -> "ti penso" alle altre matrici
 #define DESK_MAX_MS 3000                  // tocco lungo  -> spegne/riaccende la matrice
 #define GAME_EXIT_MS 1500                 // tieni premuto mentre giochi -> esce dal gioco
+#define OLED_OFF_MS (15UL * 60 * 1000)    // dopo 15 min senza eventi spegne l'OLED (tocco o segnale lo riaccendono)
 #define RESET_MS 10000                    // tieni premuto 10 s -> cancella il WiFi
 
 // ---------- Bluetooth (configurazione dall'app) ----------
