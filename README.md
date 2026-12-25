@@ -96,9 +96,10 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
    **Modalità notte**: in una fascia oraria i LED vanno al minimo oppure si spengono (`firmware/matrice/night.cpp`). Segnali, messaggi
    e timer si vedono lo stesso, al minimo. Anche l'OLED si abbassa; con "LED spenti" si spegne dopo 15 s e si riaccende al tocco o
    a un segnale. Con i LED spenti il tocco lungo li riaccende fino a fine notte. Serve l'ora da internet.
-   **Gioca** (scheda a parte): il **dinosauro** (`firmware/matrice/dino.cpp`). Si lancia dall'app, si parte e si salta toccando il cuore o con il tasto **Salta** dell'app,
-   si esce tenendolo premuto 1,5 s. Durante la partita il tocco non manda segnali; quelli in arrivo si vedono appena finita.
-   Ogni display pubblica il proprio record e chi batte quello di tutti viene annunciato sugli altri.
+   **Gioca** (scheda a parte): **dinosauro**, **torre** e **flappy** (regole in `firmware/matrice/dino.cpp`, `tower.cpp`, `flappy.cpp`, parte comune
+   in `game.cpp`). Si lanciano dall'app, si gioca toccando il cuore o con il tasto grande dell'app, si esce tenendo premuto il cuore 1,5 s.
+   Durante la partita il tocco non manda segnali; quelli in arrivo si vedono appena finita.
+   Ogni display pubblica i propri record e chi batte quello di tutti viene annunciato sugli altri.
 3. Il riquadro WiFi dice se la matrice è connessa (rete, segnale, IP), si sta connettendo o non ci riesce (e perché).
 4. **Impostazioni WiFi**: nome della rete (scritto o scelto con *Cerca le reti vicine alla matrice*) e password →
    **Salva e riavvia la matrice**. La matrice salva, si riavvia e si collega al WiFi; l'app si ricollega da sola
@@ -139,7 +140,7 @@ Funzioni da aggiungere all'app:
 | `fl1/<g>/lamp/<id>/status` | sì | `{"ssid":"Casa","rssi":-60,"ip":"192.168.1.20"}` |
 | `fl1/<g>/lamp/<id>/log` | sì | `{"items":[{"d":"in","n":"Marco","ts":1765100000}, ...]}` (ultimi 10, più recente prima) |
 | `fl1/<g>/touch/<id>` | sì | `{"name":"Tommaso","ts":1765100000}` |
-| `fl1/<g>/game/dino/<id>` | sì | `{"name":"Tommaso","best":42}`: record al dinosauro di ogni display; quello del gruppo è il più alto |
+| `fl1/<g>/game/<gioco>/<id>` | sì | `{"name":"Tommaso","best":42}`: record di ogni display a un gioco (`dino`, `tower`, `flappy`); quello del gruppo è il più alto |
 | `fl1/<g>/lamp/<id>/set` | no | `{"name":".."}`: cambia nome |
 | `fl1/<g>/msg/<id>` | no | `{"name":"Tommaso","text":"Buon Natale <3","ts":1765100000}`: messaggio a tutte le matrici (le lampade non lo ascoltano); con `"draw":"<64 cifre hex>"` al posto di `text` è un disegno 32x8 (32 colonne da 8 bit, colonna 0 a sinistra, bit 0 in alto) |
 
@@ -152,7 +153,7 @@ Matrici, lampade e app stanno tutte nello stesso gruppo (quello delle lampade: s
 
 Servizio `c21f0001-1178-41ee-8f59-90e32e113b7e`; l'app scrive comandi JSON su `…0002` e riceve righe JSON
 (terminate da `\n`, anche a pezzi) come notifiche su `…0003`. Comandi: `status`, `scan`, `wifi`,
-`config`, `touch`, `msg` (messaggio o disegno alle altre matrici), `log`, `game` (dinosauro), `timer` (timer e pomodoro), `matrix` (modalità, disegno, testo, luminosità, velocità: lo stato della matrice torna nel campo `mx` dello stato). Quando la matrice riceve un segnale manda all'app `{"t":"incoming","n":"Marco"}`
+`config`, `touch`, `msg` (messaggio o disegno alle altre matrici), `log`, `game` (giochi), `timer` (timer e pomodoro), `matrix` (modalità, disegno, testo, luminosità, velocità: lo stato della matrice torna nel campo `mx` dello stato). Quando la matrice riceve un segnale manda all'app `{"t":"incoming","n":"Marco"}`
 e l'app mostra un'animazione a schermo intero (cuore che batte, poi il nome). Dettagli in `firmware/matrice/ble.h`.
 
 ## Passare al broker privato (prima di regalarla)

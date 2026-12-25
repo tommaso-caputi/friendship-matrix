@@ -7,7 +7,7 @@ import {
   waitUntilNearby,
   withTimeout,
   type BleStatus,
-  type GameAction,
+  type GameCommand,
   type MatrixPatch,
   type Network,
   type TimerCommand,
@@ -66,7 +66,7 @@ export function useLampBle() {
         }
         else if (e.t === 'log') setLog(e.items)
         else if (e.t === 'run')
-          setStatus((s) => (s?.mx?.game ? { ...s, mx: { ...s.mx, game: { ...s.mx.game, state: 'run' } } } : s))
+          setStatus((s) => (s?.mx?.games ? { ...s, mx: { ...s.mx, games: { ...s.mx.games, state: 'run' } } } : s))
         else if (e.t === 'incoming') {
           setIncoming({ name: e.n, text: e.m, draw: e.d, at: Date.now() })
           navigator.vibrate?.([80, 60, 80])
@@ -200,8 +200,8 @@ export function useLampBle() {
     link.current?.send({ cmd: 'timer', ...c })
   }, [])
 
-  const playGame = useCallback((action: GameAction) => {
-    link.current?.send({ cmd: 'game', do: action })
+  const playGame = useCallback((c: GameCommand) => {
+    link.current?.send({ cmd: 'game', ...c })
   }, [])
 
   useEffect(() => () => link.current?.disconnect(), [])

@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <time.h>
 #include "config.h"
+#include "game.h"
 
 enum class WifiState : uint8_t { NotConfigured, Connecting, Connected, Failed };
 
@@ -12,7 +13,7 @@ struct Peer {
   bool online;
   bool matrix;       // e' una matrice (sa mostrare i messaggi); le lampade no
   time_t lastTouch;  // 0 = mai
-  uint16_t dinoBest;  // record al dinosauro, 0 = mai giocato
+  uint16_t best[GAME_COUNT];  // record ai giochi, 0 = mai giocato
 };
 
 // Registro degli ultimi segnali, inviati e ricevuti.
@@ -59,7 +60,7 @@ extern LampState S;
 
 bool timeValid();
 Peer *peerFind(const char *id, bool create);
-uint16_t dinoGroupBest(const char **name = nullptr);  // record piu' alto del gruppo (io compreso) e di chi e'
+uint16_t groupBest(GameId g, const char **name = nullptr);  // record piu' alto del gruppo (io compreso) e di chi e'
 int peersOnline();          // altri dispositivi online, matrici e lampade (me escluso)
 int matricesOnline();       // solo le altre matrici online (quelle che vedono i messaggi)
 const Peer *lastToucher();  // chi mi ha toccato per ultimo, nullptr se nessuno

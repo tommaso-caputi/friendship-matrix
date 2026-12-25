@@ -5,7 +5,7 @@ import { weatherCols } from './weather'
 import { WeatherPanel } from './WeatherPanel'
 import { TimerPanel } from './TimerPanel'
 import { NightCard } from './NightCard'
-import { DINO_COLS, gameActive } from './dino'
+import { gameActive, gameOf } from './games'
 import { timerActive, timerCols, timerVisible } from './timer'
 
 const COLS = 32
@@ -79,7 +79,7 @@ export function useLiveCols(mx: MatrixSettings, text = mx.text): number[] {
     const mm = String(now.getMinutes()).padStart(2, '0')
     return centered(columns(`${hh}${now.getSeconds() % 2 ? ' ' : ':'}${mm}`))
   }
-  if (gameActive(mx.game)) return DINO_COLS
+  if (mx.games && gameActive(mx.games)) return gameOf(mx.games.id).cols
   if (timer) return timerCols(timer, ms)
   if (mx.night?.blank) return Array(COLS).fill(0)
   switch (mx.mode) {
@@ -302,7 +302,7 @@ export function MatrixTab({ mx, onChange, status, sent, sentKind, onSend, onOpen
 }
 
 function modeCaption(mx: MatrixSettings) {
-  if (gameActive(mx.game)) return 'Si sta giocando'
+  if (gameActive(mx.games)) return 'Si sta giocando'
   if (timerVisible(mx.timer)) return mx.timer?.kind === 'pomo' ? 'Pomodoro' : 'Timer'
   if (mx.night?.blank && mx.mode !== 'off') return 'Modalità notte: LED spenti'
   switch (mx.mode) {

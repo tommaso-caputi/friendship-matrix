@@ -2,7 +2,7 @@
 #include "net.h"
 #include "matrix.h"
 #include "timer.h"
-#include "dino.h"
+#include "game.h"
 #include "display.h"
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -71,7 +71,7 @@ static const char *wifiName(WifiState w) {
 
 static void sendStatus(bool force) {
   // e' lungo e mandarlo blocca il loop anche per centinaia di ms: in corsa mai, basta l'avviso di bleLoop()
-  if (dinoState() == DinoState::Run) return;
+  if (gameState() == GameState::Run) return;
   JsonDocument doc;
   doc["t"] = "status";
   doc["id"] = S.id;
@@ -147,7 +147,7 @@ static void handle(const char *line) {
   if (deserializeJson(in, line)) return;
   const char *cmd = in["cmd"] | "";
   if (!strcmp(cmd, "game") && !strcmp(in["do"] | "", "jump")) {  // il piu' in fretta possibile: niente seriale, OLED o stato
-    dinoTouch();
+    gameTouch();
     return;
   }
   Serial.printf("BLE: comando \"%s\"\n", cmd);
@@ -171,8 +171,9 @@ static void handle(const char *line) {
   else if (!strcmp(cmd, "config")) netSetName(in["name"] | "");
   else if (!strcmp(cmd, "matrix")) matrixConfigure(in.as<JsonVariantConst>());
   else if (!strcmp(cmd, "game")) {
-    if (!strcmp(in["do"] | "", "start")) dinoStart();
-    else dinoStop();
+    GameId g;
+    if (!strcmp(in["do"] | "", "start") && gameByKey(in["id"] | "dino", g)) gameStart(g);
+    else gameStop();
     displayWake();
   }
   else if (!strcmp(cmd, "timer")) {
@@ -278,7 +279,7 @@ void bleLoop() {
   checkScan();
   if (!connected) return;
   static bool wasRunning = false;
-  bool running = dinoState() == DinoState::Run;
+  bool running = gameState() == GameState::Run;
   if (running && !wasRunning) {  // partita iniziata (anche dal cuore): una riga corta al posto dello stato
     JsonDocument doc;
     doc["t"] = "run";

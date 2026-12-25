@@ -157,7 +157,7 @@ export function LampApp() {
               <OldFirmware />
             ))}
 
-          {tab === 'game' && (st!.mx?.game ? <GameTab game={st!.mx.game} status={st!} onGame={ble.playGame} /> : <OldFirmware />)}
+          {tab === 'game' && (st!.mx?.games ? <GameTab games={st!.mx.games} status={st!} onGame={ble.playGame} /> : <OldFirmware />)}
 
           {tab === 'log' && (
             <section>

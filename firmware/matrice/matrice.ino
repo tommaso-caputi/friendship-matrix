@@ -5,7 +5,7 @@
   Tocco lungo (~1 s)   -> spegne/riaccende la matrice (orologio o testo)
   Tieni premuto 10 s   -> cancella il WiFi (poi si riconfigura dall'app via Bluetooth)
 
-  Durante il dinosauro (si lancia dall'app) il tocco salta; tenendo premuto 1,5 s si esce.
+  Durante un gioco (si lancia dall'app) il tocco fa la mossa; tenendo premuto 1,5 s si esce.
   Durante l'avviso del timer il tocco breve toglie l'avviso (e non manda il segnale).
 
   Quando arriva un segnale da un'altra matrice: la matrice lampeggia, il cuore batte e scorre
@@ -23,7 +23,7 @@
 #include "ble.h"
 #include "weather.h"
 #include "timer.h"
-#include "dino.h"
+#include "game.h"
 
 static bool wasDown = false;
 static uint32_t pressStart = 0;
@@ -42,8 +42,8 @@ static void handleTouch() {
       pressStart = now;
       resetDone = false;
       displayWake();
-      gamePress = dinoActive();
-      if (gamePress) dinoTouch();  // subito, non al rilascio: nel salto contano i millisecondi
+      gamePress = gameActive();
+      if (gamePress) gameTouch();  // subito, non al rilascio: nei giochi contano i millisecondi
       return;
     }
     if (gamePress) return;
@@ -71,7 +71,7 @@ static void handleTouch() {
   if (down) {
     uint32_t held = now - pressStart;
     if (gamePress) {
-      if (held >= GAME_EXIT_MS && dinoActive()) dinoStop();
+      if (held >= GAME_EXIT_MS && gameActive()) gameStop();
       return;
     }
     if (resetDone) return;

@@ -2,7 +2,7 @@
 // Serve per provare l'app senza hardware.
 //
 //   node tools/fake-lamp.mjs --name Marco
-//   (Invio = tocco, scrivi un testo + Invio = messaggio alle matrici, "/cuori" = disegno di prova, "/record 42" = record al dinosauro, Ctrl+C per spegnerla)
+//   (Invio = tocco, scrivi un testo + Invio = messaggio alle matrici, "/cuori" = disegno di prova, "/record tower 42" = record a un gioco (dino, tower, flappy), Ctrl+C per spegnerla)
 //
 // Opzioni: --name --id a1b2c3 --broker wss://... --user --pass
 import mqtt from 'mqtt'
@@ -26,7 +26,7 @@ const T = {
   status: `${base}lamp/${id}/status`,
   log: `${base}lamp/${id}/log`,
   msg: `${base}msg/${id}`,
-  dino: `${base}game/dino/${id}`,
+  game: (g) => `${base}game/${g}/${id}`,
 }
 
 const c = mqtt.connect(arg('broker', 'wss://broker.hivemq.com:8884/mqtt'), {
@@ -63,7 +63,7 @@ c.on('connect', () => {
   publishInfo()
   c.publish(T.status, JSON.stringify({ ssid: 'WiFi finto', rssi: -58, ip: '127.0.0.1' }), { retain: true, qos: 1 })
   c.publish(T.log, JSON.stringify({ items: log }), { retain: true, qos: 1 })
-  c.subscribe([`${base}lamp/+/online`, `${base}lamp/+/info`, `${base}touch/+`, `${base}msg/+`, `${base}game/dino/+`, T.set], { qos: 1 })
+  c.subscribe([`${base}lamp/+/online`, `${base}lamp/+/info`, `${base}touch/+`, `${base}msg/+`, `${base}game/+/+`, T.set], { qos: 1 })
 })
 c.on('error', (e) => console.error('errore:', e.message))
 
@@ -95,10 +95,10 @@ c.on('message', (topic, buf, packet) => {
     addLog('in', p.name, p.draw ? '(disegno)' : p.text)
     return
   }
-  const g = rest.match(/^game\/dino\/([0-9a-f]{6})$/)
-  if (g && g[1] !== id && text) {
+  const g = rest.match(/^game\/([a-z]+)\/([0-9a-f]{6})$/)
+  if (g && g[2] !== id && text) {
     const p = JSON.parse(text)
-    console.log(`🦖 record di ${p.name}: ${p.best}${packet.retain ? ' (salvato)' : ''}`)
+    console.log(`🎮 record di ${p.name} a ${g[1]}: ${p.best}${packet.retain ? ' (salvato)' : ''}`)
     return
   }
   const o = rest.match(/^lamp\/([0-9a-f]{6})\/online$/)
@@ -113,10 +113,10 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     console.log('🎨 disegno inviato (quattro cuori)')
     return
   }
-  const r = text.match(/^\/record (\d+)$/)
+  const r = text.match(/^\/record (dino|tower|flappy) (\d+)$/)
   if (r) {
-    c.publish(T.dino, JSON.stringify({ name, best: +r[1] }), { retain: true, qos: 1 })
-    console.log(`🦖 record pubblicato: ${r[1]}`)
+    c.publish(T.game(r[1]), JSON.stringify({ name, best: +r[2] }), { retain: true, qos: 1 })
+    console.log(`🎮 record pubblicato a ${r[1]}: ${r[2]}`)
     return
   }
   if (text) {

@@ -3,7 +3,7 @@
 #include "display.h"
 #include "ble.h"
 #include "anim.h"
-#include "dino.h"
+#include "game.h"
 #include <WiFi.h>
 #include <Preferences.h>
 #include <PubSubClient.h>
@@ -24,8 +24,8 @@
                                       messaggio a tutte le matrici (non retained: chi e' offline non lo riceve;
                                       le lampade non sono iscritte e lo ignorano)
 
-  fl1/<g>/game/dino/<id>    retained  {"name":"Tommaso","best":42}  record al dinosauro: ognuno pubblica il suo,
-                                      quello del gruppo e' il piu' alto
+  fl1/<g>/game/<gioco>/<id> retained  {"name":"Tommaso","best":42}  <gioco> = dino, tower, flappy: ognuno pubblica
+                                      il suo record, quello del gruppo e' il piu' alto
 
   In info le matrici aggiungono "kind":"matrix": cosi' si sa chi puo' mostrare i messaggi.
 
@@ -108,7 +108,7 @@ static bool everConnected = false;  // connessa almeno una volta con le credenzi
 
 static uint32_t lastMqttTry = 0, lastStatusPub = 0;
 static uint32_t subscribedAt = 0;
-static uint16_t publishedDino = 0;  // ultimo record pubblicato (o riletto dal broker)
+static uint16_t publishedBest[GAME_COUNT];  // ultimi record pubblicati (o riletti dal broker)
 static uint8_t publishedLogHead = 255, publishedLogCount = 255;
 static const uint32_t RETAINED_GRACE_MS = 3000;  // i messaggi appena dopo il subscribe sono "vecchi"
 
@@ -172,14 +172,20 @@ static void goOffline() {
   mqtt.disconnect();
 }
 
-// Il mio record, se e' piu' alto di quello che c'e' sul broker. Aspetto di averlo riletto dopo il collegamento.
-static void publishDino() {
-  if (dinoBest() <= publishedDino || dinoState() == DinoState::Run || millis() - subscribedAt < RETAINED_GRACE_MS) return;
-  JsonDocument doc;
-  doc["name"] = S.name;
-  doc["best"] = dinoBest();
-  publishJson("game/dino/%s", doc);
-  publishedDino = dinoBest();
+// I miei record, se sono piu' alti di quelli sul broker. Aspetto di averli riletti dopo il collegamento.
+static void publishBests() {
+  if (gameState() == GameState::Run || millis() - subscribedAt < RETAINED_GRACE_MS) return;
+  for (uint8_t i = 0; i < GAME_COUNT; i++) {
+    uint16_t b = gameBest((GameId)i);
+    if (b <= publishedBest[i]) continue;
+    JsonDocument doc;
+    doc["name"] = S.name;
+    doc["best"] = b;
+    char fmt[24];
+    snprintf(fmt, sizeof(fmt), "game/%s/%%s", gameRules((GameId)i).key);
+    publishJson(fmt, doc);
+    publishedBest[i] = b;
+  }
 }
 
 // ---------- identita' e preferenze ----------
@@ -310,23 +316,26 @@ static void onMessage(char *topicIn, byte *payload, unsigned int len) {
     return;
   }
 
-  if (sscanf(rest, "game/dino/%6[0-9a-f]", pid) == 1) {
+  char gameKey[8] = "";
+  if (sscanf(rest, "game/%7[a-z]/%6[0-9a-f]", gameKey, pid) == 2) {
+    GameId g;
+    if (!gameByKey(gameKey, g)) return;  // un gioco di un firmware piu' nuovo
     JsonDocument doc;
     if (len == 0 || deserializeJson(doc, buf)) return;
     uint16_t best = constrain(doc["best"] | 0, 0, 9999);
     if (strcmp(pid, S.id) == 0) {  // il mio, salvato sul broker: lo ritrovo anche dopo aver cancellato la flash
-      publishedDino = best;
-      dinoSetBest(best);
+      publishedBest[(uint8_t)g] = best;
+      gameSetBest(g, best);
       return;
     }
-    uint16_t before = dinoGroupBest();
+    uint16_t before = groupBest(g);
     Peer *p = peerFind(pid, true);
     if (!p) return;
     if (doc["name"].is<const char *>()) strlcpy(p->name, doc["name"], sizeof(p->name));
-    p->dinoBest = best;
+    p->best[(uint8_t)g] = best;
     if (!fresh || best <= before) return;
     char text[48];  // qualcuno ha appena battuto il record di tutti
-    snprintf(text, sizeof(text), "record al dinosauro, %u!", best);
+    snprintf(text, sizeof(text), "record %s, %u!", gameRules(g).where, best);
     logAdd(false, p->name, timeValid() ? time(nullptr) : 0, text);
     matrixMessage(p->name, text, 1);
     showOverlay(Overlay::Message, ANIM_INCOMING_MS + 8000, p->name, 0, text);
@@ -390,7 +399,7 @@ static void mqttConnect() {
   mqtt.subscribe(t, 1);
   topic(t, sizeof(t), "msg/+");
   mqtt.subscribe(t, 1);
-  topic(t, sizeof(t), "game/dino/+");
+  topic(t, sizeof(t), "game/+/+");
   mqtt.subscribe(t, 1);
   subscribedAt = millis();
 }
@@ -423,7 +432,7 @@ void netLoop() {
   S.mqtt = mqtt.connected();
   if (S.wifi != WifiState::Connected) return;
   if (!S.mqtt) {
-    if (dinoBusy()) return;  // il collegamento blocca il loop: aspetto che finisca la partita
+    if (gameBusy()) return;  // il collegamento blocca il loop: aspetto che finisca la partita
     if (millis() - lastMqttTry > 5000 || lastMqttTry == 0) {
       lastMqttTry = millis();
       mqttConnect();
@@ -431,7 +440,7 @@ void netLoop() {
     return;
   }
   mqtt.loop();
-  publishDino();
+  publishBests();
   if (S.logHead != publishedLogHead || S.logCount != publishedLogCount) publishLog();
   if (millis() - lastStatusPub > 5UL * 60 * 1000) publishStatus();
 }
