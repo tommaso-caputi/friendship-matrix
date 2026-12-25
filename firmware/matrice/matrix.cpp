@@ -37,6 +37,7 @@ static uint32_t fxStart = 0, lastFrame = 0;
 static int lastFrameId = -1;
 static char fxMsg[24 + 3 + MX_TEXT_MAX + 1];  // "nome ti pensa <3" oppure "nome: testo"
 static bool fxScroll = false;
+static bool fxTogether = false;  // toccati insieme: due mani si battono il cinque
 static uint8_t fxRepeats = 1;  // quante volte deve ancora scorrere fxMsg
 static uint32_t fxMaxMs = 20000;
 static uint8_t fxDraw[32];          // disegno arrivato da un'altra matrice
@@ -170,6 +171,18 @@ static const char *const HEART_SMALL[] = {
   "..#..",
 };
 
+// Batti cinque: mano sinistra (la destra e' allo specchio).
+static const char *const HAND[] = {
+  "..#.#.#",
+  "..#.#.#",
+  "#.#.#.#",
+  ".######",
+  "..#####",
+  "..####.",
+  "...###.",
+};
+static const int8_t SPARKS[][2] = {{15, 0}, {16, 2}, {15, 4}, {16, 6}, {6, 0}, {25, 0}, {4, 3}, {27, 3}, {6, 7}, {25, 7}};
+
 static void frameBegin() {
   mx->control(MD_MAX72XX::UPDATE, MD_MAX72XX::OFF);
   mx->clear();
@@ -220,6 +233,15 @@ static void endFx() {
   dirty = true;
 }
 
+// Le due mani a gap colonne dal punto in cui si toccano.
+static void drawFive(int gap, bool sparks) {
+  for (int y = 0; y < 7; y++)
+    for (int x = 0; x < 7; x++)
+      if (HAND[y][x] == '#') px(8 - gap + x, y), px(COLS - 1 - (8 - gap + x), y);
+  if (sparks)
+    for (auto &s : SPARKS) px(s[0], s[1]);
+}
+
 // Ritorna false quando l'animazione e' finita.
 static bool updateIncoming(uint32_t t) {
   const uint32_t FLASH_END = 900, BEAT_END = 3400;
@@ -248,11 +270,21 @@ static bool updateIncoming(uint32_t t) {
   }
 
   // 1) cornice che lampeggia (il "lampeggio" della vecchia matrice), 2) cuore che batte
-  int id = t < FLASH_END ? (int)(t / 150) : 100 + (int)((t - FLASH_END) / 20);
+  int id = t < FLASH_END ? (int)(t / (fxTogether ? 20 : 150)) : 100 + (int)((t - FLASH_END) / 20);
   if (id == lastFrameId) return true;
   lastFrameId = id;
   frameBegin();
-  if (t < FLASH_END) {
+  if (fxTogether) {  // le mani arrivano dai bordi accelerando, poi si battono il cinque tre volte
+    if (t < FLASH_END) {
+      drawFive(15 - (int)(15 * t * t / (FLASH_END * FLASH_END)), false);
+      setLevel(bright < 4 ? 4 : bright);
+    } else {
+      uint32_t b = (t - FLASH_END) % 834;
+      bool hit = b < 260;
+      drawFive(hit ? 0 : b < 340 || b > 754 ? 1 : 3, hit && b / 65 % 2 == 0);
+      setLevel(hit ? 10 : (bright < 4 ? 4 : bright));
+    }
+  } else if (t < FLASH_END) {
     if ((t / 150) % 2 == 0) {
       border();
       sprite(HEART_SMALL, 5, COLS / 2 - 2, 2);
@@ -778,10 +810,12 @@ void matrixUpdate() {
   dirty = false;
 }
 
-void matrixIncoming(const char *name) {
+void matrixIncoming(const char *name, bool together) {
   char n[24];
   prepare(name, n, sizeof(n));
-  snprintf(fxMsg, sizeof(fxMsg), "%s ti pensa %c", n, HEART);
+  if (together) snprintf(fxMsg, sizeof(fxMsg), "Cinque, %s!", n);
+  else snprintf(fxMsg, sizeof(fxMsg), "%s ti pensa %c", n, HEART);
+  fxTogether = together;
   fx = Fx::Incoming;
   fxStart = millis();
   fxScroll = false;
@@ -798,6 +832,7 @@ void matrixMessage(const char *name, const char *text, uint8_t repeats) {
   prepare(name, n, sizeof(n));
   prepare(text, m, sizeof(m));
   snprintf(fxMsg, sizeof(fxMsg), "%s: %s", n, m);
+  fxTogether = false;
   fx = Fx::Incoming;  // stessa animazione del segnale, cambia solo quello che scorre
   fxStart = millis();
   fxScroll = false;
@@ -814,6 +849,7 @@ void matrixDrawing(const char *name, const char *hex) {
   char n[24];
   prepare(name, n, sizeof(n));
   snprintf(fxMsg, sizeof(fxMsg), "%s:", n);
+  fxTogether = false;
   fx = Fx::Incoming;  // segnale, poi "nome:" una volta, poi il disegno
   fxStart = millis();
   fxScroll = false;

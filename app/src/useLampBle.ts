@@ -35,7 +35,7 @@ export function useLampBle() {
   const [sent, setSent] = useState<'' | 'sending' | 'ok' | 'fail'>('')
   const [msgSent, setMsgSent] = useState<'' | 'sending' | 'ok' | 'fail'>('')
   const [msgKind, setMsgKind] = useState<'text' | 'draw'>('text') // cosa ho mandato per ultimo
-  const [incoming, setIncoming] = useState<{ name: string; text?: string; draw?: string; at: number } | null>(null)
+  const [incoming, setIncoming] = useState<{ name: string; text?: string; draw?: string; together?: boolean; at: number } | null>(null)
 
   // Dopo il riavvio la matrice torna visibile in pochi secondi: provo a ricollegarmi da solo.
   const reconnectLoop = useCallback(async (l: LampLink) => {
@@ -68,7 +68,7 @@ export function useLampBle() {
         else if (e.t === 'run')
           setStatus((s) => (s?.mx?.games ? { ...s, mx: { ...s.mx, games: { ...s.mx.games, state: 'run' } } } : s))
         else if (e.t === 'incoming') {
-          setIncoming({ name: e.n, text: e.m, draw: e.d, at: Date.now() })
+          setIncoming({ name: e.n, text: e.m, draw: e.d, together: e.b, at: Date.now() })
           navigator.vibrate?.([80, 60, 80])
         }
         else if (e.t === 'msgsent') {

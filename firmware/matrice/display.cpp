@@ -335,7 +335,7 @@ static void screenOverlay() {
   char buf[32];
   switch (S.overlay) {
     case Overlay::Incoming:
-      drawIncoming(oled, millis() - S.overlayStart, S.overlayName);
+      drawIncoming(oled, millis() - S.overlayStart, S.overlayName, S.overlayValue ? "batti cinque!" : "ti pensa");
       break;
     case Overlay::Message:
       screenMessage();

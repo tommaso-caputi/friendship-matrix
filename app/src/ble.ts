@@ -92,7 +92,7 @@ export type BleEvent =
   | { t: 'msgsent'; ok: boolean } // risposta all'invio di un messaggio
   | { t: 'saved' }
   | { t: 'run' } // la partita e' iniziata
-  | { t: 'incoming'; n: string; m?: string; d?: string } // segnale ricevuto (m = testo di un messaggio, d = disegno)
+  | { t: 'incoming'; n: string; m?: string; d?: string; b?: boolean } // segnale ricevuto (m = testo di un messaggio, d = disegno, b = batti cinque)
 
 export type BleCommand =
   | { cmd: 'status' | 'scan' | 'touch' | 'log' }

@@ -17,6 +17,7 @@ const arg = (k, d) => {
 const group = 'gruppo_di_prova' // fisso, come nel firmware
 const id = arg('id', randomBytes(3).toString('hex'))
 let name = arg('name', `Finta ${id}`)
+let lastIn = { id: '', at: 0 } // ultimo tocco ricevuto
 const log = [] // registro, piu' recente prima
 const base = `fl1/${group}/`
 const T = {
@@ -83,7 +84,8 @@ c.on('message', (topic, buf, packet) => {
     const p = JSON.parse(text)
     if (packet.retain) console.log(`   (ultimo tocco salvato: ${p.name})`)
     else {
-      console.log(`💡 ${p.name} ti pensa! (lampeggio)`)
+      console.log(p.both === id ? `✋ cinque, ${p.name}!` : `💡 ${p.name} ti pensa! (Invio entro 10 s = batti cinque)`)
+      lastIn = p.both === id ? { id: '', at: 0 } : { id: m[1], at: Date.now() }
       addLog('in', p.name)
     }
     return
@@ -143,7 +145,10 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     console.log(`✉️  messaggio inviato: "${text}"`)
     return
   }
-  c.publish(T.touch, JSON.stringify({ name, ts: Math.floor(Date.now() / 1000) }), { retain: true, qos: 1 })
+  const both = Date.now() - lastIn.at < 10000 ? lastIn.id : undefined // batti cinque, vedi firmware/matrice/together.h
+  if (both) console.log('✋ batti cinque!')
+  lastIn = { id: '', at: 0 }
+  c.publish(T.touch, JSON.stringify({ name, ts: Math.floor(Date.now() / 1000), both }), { retain: true, qos: 1 })
   addLog('out', name)
   console.log('♥  tocco inviato')
 })

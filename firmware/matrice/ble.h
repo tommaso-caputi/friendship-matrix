@@ -45,8 +45,9 @@
     {"t":"incoming","n":"Marco"}          la matrice ha appena ricevuto un segnale (l'app mostra l'animazione)
     {"t":"incoming","n":"Marco","m":".."}   ... o un messaggio
     {"t":"incoming","n":"Marco","d":"<64 hex>"}   ... o un disegno
+    {"t":"incoming","n":"Marco","b":true}   ... o un batti cinque
 */
 
 void bleBegin();
 void bleLoop();
-void bleNotifyIncoming(const char *name, const char *text = nullptr, const char *draw = nullptr);  // avvisa l'app: segnale, messaggio o disegno
+void bleNotifyIncoming(const char *name, const char *text = nullptr, const char *draw = nullptr, bool together = false);  // avvisa l'app: segnale, messaggio o disegno

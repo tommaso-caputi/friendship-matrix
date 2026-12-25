@@ -204,6 +204,7 @@ export function LampApp() {
           name={ble.incoming.name}
           text={ble.incoming.text}
           draw={ble.incoming.draw}
+          together={ble.incoming.together}
           onDone={ble.clearIncoming}
         />
       )}

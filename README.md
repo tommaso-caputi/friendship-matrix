@@ -18,6 +18,7 @@ Custodia stampata in 3D, collegamenti e montaggio: **[hardware/matrice.md](hardw
 
 Quando arriva un segnale la **matrice** fa lampeggiare una cornice, fa battere un cuore e poi scorre "Tommaso ti pensa ♥";
 l'**OLED** fa un'animazione (cuore che batte, poi il nome) e, se l'app è collegata, la fa anche l'app.
+**Batti cinque**: se rispondi a un segnale entro 10 secondi, su tutti e due i display due mani si battono il cinque e scorre "Cinque, Tommaso!".
 Il resto del tempo la matrice mostra l'**orologio**, il **meteo** (icona + temperatura della città scelta nell'app, da [Open-Meteo](https://open-meteo.com), aggiornato ogni 15 minuti, volendo alternato all'orologio), un **testo**, un **disegno** o resta spenta.
 Il display mostra: nome della matrice, l'icona del **Bluetooth** (con una piccola x se l'app non è collegata) e quella del **WiFi** (archi = segnale, barrata = non connessa, archi che si accendono in sequenza = si sta connettendo), quante altre matrici sono online, chi ti ha toccato per ultimo e quanto tempo fa.
 La matrice ricorda gli ultimi 20 segnali (inviati e ricevuti): l'app li legge via Bluetooth.
@@ -156,7 +157,7 @@ Funzioni da aggiungere all'app:
 | `fl1/<g>/lamp/<id>/info` | sì | `{"name":"Tommaso"}` |
 | `fl1/<g>/lamp/<id>/status` | sì | `{"ssid":"Casa","rssi":-60,"ip":"192.168.1.20"}` |
 | `fl1/<g>/lamp/<id>/log` | sì | `{"items":[{"d":"in","n":"Marco","ts":1765100000}, ...]}` (ultimi 10, più recente prima) |
-| `fl1/<g>/touch/<id>` | sì | `{"name":"Tommaso","ts":1765100000}` |
+| `fl1/<g>/touch/<id>` | sì | `{"name":"Tommaso","ts":1765100000}`; con `"both":"<id>"` è la risposta al tocco di quel display (batti cinque) |
 | `fl1/<g>/game/<gioco>/<id>` | sì | `{"name":"Tommaso","best":42}`: record di ogni display a un gioco (`dino`, `tower`, `flappy`, `reflex` = 1000 - ms); quello del gruppo è il più alto |
 | `fl1/<g>/duel/<id>` | no | sfida ai riflessi: `{"do":"invite","name":"Tommaso"}`, poi `join`, `go`, `time`, `bye`, `cancel` (dettagli in `reflex.h`) |
 | `fl1/<g>/lamp/<id>/set` | no | `{"name":".."}`: cambia nome |

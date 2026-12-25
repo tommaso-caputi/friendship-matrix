@@ -24,7 +24,10 @@ function Heart({ className, style }: { className?: string; style?: CSSProperties
 // il cuore nasce, batte con onde e cuoricini, poi sale e arriva il nome.
 // Con un messaggio (text) al posto di "ti pensa" compare il testo, e resta un po' di piu' per leggerlo.
 // Con un disegno (draw) compare il disegno sotto il nome.
-export function IncomingAnimation({ name, text, draw, onDone }: { name: string; text?: string; draw?: string; onDone: () => void }) {
+// together = batti cinque: vi siete toccati quasi insieme.
+type Props = { name: string; text?: string; draw?: string; together?: boolean; onDone: () => void }
+export function IncomingAnimation({ name, text, draw, together, onDone }: Props) {
+  const caption = together ? 'batti cinque!' : 'ti pensa'
   const extra = !!(text || draw)
   useEffect(() => {
     const t = setTimeout(onDone, extra ? INCOMING_MS + 6000 : INCOMING_MS)
@@ -32,7 +35,7 @@ export function IncomingAnimation({ name, text, draw, onDone }: { name: string; 
   }, [onDone, extra])
 
   return (
-    <div className="incoming-anim" onClick={onDone} role="status" aria-label={text ? `${name}: ${text}` : `${name} ti pensa`}>
+    <div className="incoming-anim" onClick={onDone} role="status" aria-label={text ? `${name}: ${text}` : `${name} ${caption}`}>
       <div className="floaters">
         {FLOATERS.map(([x, d, s, dur], i) => (
           <Heart
@@ -60,7 +63,7 @@ export function IncomingAnimation({ name, text, draw, onDone }: { name: string; 
             <MatrixPreview cols={hexToCols(draw)} bright={15} />
           </div>
         ) : (
-          <p className={text ? 'incoming-msg incoming-text-msg' : 'incoming-msg'}>{text ? `“${text.replaceAll('<3', '♥')}”` : 'ti pensa'}</p>
+          <p className={text ? 'incoming-msg incoming-text-msg' : 'incoming-msg'}>{text ? `“${text.replaceAll('<3', '♥')}”` : caption}</p>
         )}
       </div>
     </div>

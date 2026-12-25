@@ -1,4 +1,5 @@
 #include "reflex.h"
+#include "together.h"
 #include "net.h"
 #include "matrix.h"
 #include "display.h"
@@ -253,6 +254,15 @@ static void wifiLoop() {
 
 // ---------- messaggi in arrivo ----------
 
+// Ci siamo toccati quasi insieme: animazione speciale, uguale sui due display.
+static void showTogether(const char *name) {
+  matrixIncoming(name, true);
+  showOverlay(Overlay::Incoming, ANIM_INCOMING_MS, name, 1);
+  displayWake();
+  bleNotifyIncoming(name, nullptr, nullptr, true);
+  Serial.printf("Batti cinque con %s\n", name);
+}
+
 static void onMessage(char *topicIn, byte *payload, unsigned int len) {
   size_t baseLen = strlen(topicBase);
   if (strncmp(topicIn, topicBase, baseLen) != 0) return;
@@ -279,6 +289,10 @@ static void onMessage(char *topicIn, byte *payload, unsigned int len) {
       // tocco in diretta: lo segno con il mio orologio e lampeggio
       p->lastTouch = timeValid() ? time(nullptr) : ts;
       logAdd(false, p->name, p->lastTouch);
+      if (togetherReceived(pid, !strcmp(doc["both"] | "", S.id))) {
+        showTogether(p->name);
+        return;
+      }
       matrixIncoming(p->name);
       showOverlay(Overlay::Incoming, ANIM_INCOMING_MS, p->name);
       displayWake();
@@ -462,10 +476,22 @@ bool netSendTouch() {
   time_t now = timeValid() ? time(nullptr) : 0;
   doc["name"] = S.name;
   doc["ts"] = (long)now;
+  char both[7];
+  strlcpy(both, togetherWith(), sizeof(both));
+  if (both[0]) doc["both"] = both;
   serializeJson(doc, payload, sizeof(payload));
   topic(t, sizeof(t), "touch/%s", S.id);
   if (!mqtt.publish(t, payload, true)) return false;
   logAdd(true, S.name, now);
+  togetherSent();
+  Peer *p = both[0] ? peerFind(both, false) : nullptr;
+  if (p) {
+    showTogether(p->name);
+  } else {
+    matrixSent();
+    showOverlay(Overlay::Sent, 1800, nullptr, peersOnline());
+    displayWake();
+  }
   return true;
 }
 

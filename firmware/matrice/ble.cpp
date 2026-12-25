@@ -198,11 +198,6 @@ static void handle(const char *line) {
   }
   else if (!strcmp(cmd, "touch")) {
     bool ok = netSendTouch();
-    if (ok) {
-      matrixSent();
-      showOverlay(Overlay::Sent, 1800, nullptr, peersOnline());
-      displayWake();
-    }
     JsonDocument out;
     out["t"] = "sent";
     out["ok"] = ok;
@@ -211,12 +206,13 @@ static void handle(const char *line) {
   sendStatus(false);
 }
 
-void bleNotifyIncoming(const char *name, const char *text, const char *draw) {
+void bleNotifyIncoming(const char *name, const char *text, const char *draw, bool together) {
   JsonDocument doc;
   doc["t"] = "incoming";
   doc["n"] = name;
   if (text && *text) doc["m"] = text;
   if (draw && *draw) doc["d"] = draw;
+  if (together) doc["b"] = true;
   send(doc);  // se nessun telefono e' collegato non fa niente
 }
 

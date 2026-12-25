@@ -10,7 +10,7 @@
   Durante l'avviso del timer il tocco breve toglie l'avviso (e non manda il segnale).
 
   Quando arriva un segnale da un'altra matrice: la matrice lampeggia, il cuore batte e scorre
-  "<nome> ti pensa"; l'OLED fa la sua animazione. Il resto del tempo la matrice mostra
+  "<nome> ti pensa"; l'OLED fa la sua animazione. Se rispondi entro 10 s: batti cinque (together.h). Il resto del tempo la matrice mostra
   l'orologio o un testo scelto dall'app.
 
   Arduino IDE: core esp32 3.x, Tools > Partition Scheme > "Huge APP (3MB No OTA/1MB SPIFFS)".
@@ -61,12 +61,7 @@ static void handleTouch() {
     } else if (held < TAP_MAX_MS && timerDismiss()) {
       // c'era l'avviso del timer: il tocco lo toglie e non manda il segnale
     } else if (held < TAP_MAX_MS) {
-      if (netSendTouch()) {
-        matrixSent();
-        showOverlay(Overlay::Sent, 1800, nullptr, peersOnline());
-      } else {
-        showOverlay(Overlay::NotSent, 1800);
-      }
+      if (!netSendTouch()) showOverlay(Overlay::NotSent, 1800);
     } else if (held < DESK_MAX_MS) {
       matrixToggle();
       showOverlay(Overlay::DeskToggle, 1200, nullptr, matrixIsOn());

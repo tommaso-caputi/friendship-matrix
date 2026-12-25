@@ -59,7 +59,7 @@ static void floatingHearts(Adafruit_GFX &g, uint32_t t, float fade) {
 
 // ---------- animazione ----------
 
-void drawIncoming(Adafruit_GFX &g, uint32_t t, const char *name) {
+void drawIncoming(Adafruit_GFX &g, uint32_t t, const char *name, const char *caption) {
   const uint32_t GROW = 450;      // il cuore nasce
   const uint32_t MOVE_AT = 2300;  // il cuore sale e arriva il nome
   const uint32_t MOVE = 600;
@@ -95,6 +95,6 @@ void drawIncoming(Adafruit_GFX &g, uint32_t t, const char *name) {
     strncpy(shortName, name, 10);
     shortName[10] = 0;
     textCentered(g, shortName, (int)mix(128 + 70, 64, slide), 28, 2);
-    if (t > MOVE_AT + MOVE) textCentered(g, "ti pensa", 64, 52, 1);
+    if (t > MOVE_AT + MOVE) textCentered(g, caption, 64, 52, 1);
   }
 }
