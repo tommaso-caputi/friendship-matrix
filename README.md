@@ -55,13 +55,24 @@ Dopo una modifica all'app: `cd app && npm run deploy` (compila e pubblica sul br
 
 ## Provare con una sola scheda
 
-Apri il client web [HiveMQ WebSocket](https://www.hivemq.com/demos/websocket-client/), collegati a `broker.hivemq.com` e:
+Serve collegarsi allo **stesso broker** della scheda, con host, utente e password di `firmware/matrice/secrets.h`.
+
+Il modo più semplice è la matrice finta (Invio = tocco, testo + Invio = messaggio, `/cuori` = disegno di prova;
+mostra anche i messaggi e i disegni che le arrivano):
+
+```bash
+cd app
+npm run fake-lamp -- --name Prova --broker wss://<MQTT_HOST>:8084/mqtt --user <MQTT_USER> --pass '<MQTT_PASS>'
+```
+
+Oppure un client MQTT come [MQTTX](https://mqttx.app): host `MQTT_HOST`, porta 8883 con TLS, utente e password. Poi:
 - iscriviti a `fl1/gruppo_di_prova/#` per vedere tutto quello che succede;
-- pubblica su `fl1/gruppo_di_prova/touch/abcdef` il messaggio `{"name":"Prova","ts":0}` → parte l'animazione del segnale;
+- pubblica su `fl1/gruppo_di_prova/touch/abcdef` (non retained) il messaggio `{"name":"Prova","ts":0}` → parte l'animazione del segnale;
 - pubblica su `fl1/gruppo_di_prova/msg/abcdef` (non retained) `{"name":"Prova","text":"Ciao <3","ts":0}` → arriva un messaggio.
 
-Oppure usa la matrice finta: `cd app && npm run fake-lamp -- --name Prova` (Invio = tocco, testo + Invio = messaggio,
-`/cuori` = disegno di prova; mostra anche i messaggi e i disegni che le arrivano).
+Attenzione: il gruppo è quello dei display veri, quindi le prove arrivano a tutti quelli accesi.
+
+Senza `secrets.h` il firmware usa il broker pubblico `broker.hivemq.com`, e in quel caso alla matrice finta basta `--name`.
 
 ## Web app (`app/`)
 
@@ -114,13 +125,13 @@ Per ora l'app parla con la matrice **solo via Bluetooth** (la parte "via interne
 cd app
 npm install
 npm run dev -- --host        # poi apri http://<ip-del-mac>:5173 dall'iPhone (stessa rete WiFi)
-npm run fake-lamp -- --name Marco                     # matrice finta da terminale, Invio = tocco
+npm run fake-lamp -- --name Marco                     # matrice finta (broker privato: vedi "Provare con una sola scheda")
 npm run build                # sito statico in app/dist
 npm run deploy               # compila e pubblica su GitHub Pages
 ```
 
-Nell'app l'indirizzo del broker è quello **WebSocket**: `wss://broker.hivemq.com:8884/mqtt` per quello di prova,
-`wss://<deployment>.emqxsl.com:8084/mqtt` per EMQX Serverless.
+La matrice finta usa l'indirizzo **WebSocket** del broker: `wss://<deployment>.emqxsl.com:8084/mqtt` per EMQX Serverless,
+`wss://broker.hivemq.com:8884/mqtt` (predefinito) per quello pubblico di prova.
 
 ## Da fare
 
