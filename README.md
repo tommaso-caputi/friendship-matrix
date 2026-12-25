@@ -27,14 +27,14 @@ Con l'OLED spento il primo tocco breve lo riaccende soltanto; da acceso ne basta
 
 ## Collegamenti
 
-| | ESP32 classico | ESP32-C3 Super Mini | ESP32-S3 |
-|---|---|---|---|
-| OLED SDA | 21 | 6 | 8 |
-| OLED SCL | 22 | 7 | 9 |
-| TTP223 I/O | 4 | 5 | 4 |
-| Matrice DIN | 23 | 10 | 11 |
-| Matrice CS | 5 | 3 | 10 |
-| Matrice CLK | 18 | 4 | 12 |
+| | ESP32-C3 Super Mini |
+|---|---|
+| OLED SDA | 6 |
+| OLED SCL | 7 |
+| TTP223 I/O | 5 |
+| Matrice DIN | 10 |
+| Matrice CS | 3 |
+| Matrice CLK | 4 |
 
 OLED e TTP223: VCC → 3V3, GND → GND. Matrice: VCC → **3V3** (non 5V: i livelli logici del C3 sono a 3,3 V), GND → GND. Dettagli in `hardware/matrice.md`.
 

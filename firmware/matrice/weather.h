@@ -20,6 +20,5 @@ struct Weather {
 
 void weatherBegin();
 Weather weatherNow();
-bool weatherHasPlace();
 void weatherConfigure(JsonVariantConst c);  // nuova localita': aggiorna subito
 void weatherToJson(JsonObject o);

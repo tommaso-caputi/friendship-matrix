@@ -120,9 +120,6 @@ export function rememberedDevice(): Remembered | null {
     return null
   }
 }
-export function forgetDevice() {
-  localStorage.removeItem(LAST_KEY)
-}
 
 // Ritrova la matrice gia' autorizzata. Serve navigator.bluetooth.getDevices():
 // non tutti i browser ce l'hanno (in Chrome per Mac puo' servire un flag, vedi README).

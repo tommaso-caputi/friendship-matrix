@@ -57,5 +57,4 @@ bool flappyStep(float dt) {
 }
 
 int flappyRow() { return min(ROWS - 1, (int)lroundf(y)); }
-bool flappyRising() { return v < 0; }
 const FlappyPipe *flappyPipes() { return pipes; }

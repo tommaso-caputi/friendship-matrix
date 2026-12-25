@@ -18,5 +18,4 @@ void flappyFlap();
 bool flappyStep(float dt);
 
 int flappyRow();
-bool flappyRising();
 const FlappyPipe *flappyPipes();

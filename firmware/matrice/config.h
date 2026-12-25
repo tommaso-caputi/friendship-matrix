@@ -4,30 +4,17 @@
 //  secrets.h (copia secrets.example.h), che non va condiviso.
 // =====================================================================
 
-// ---------- Pin, in base alla scheda scelta in Arduino IDE ----------
+// ---------- Pin (ESP32-C3 Super Mini) ----------
 // Matrice MAX7219: VCC al 3V3 (non 5V, vedi hardware/matrice.md), GND, DIN/CLK/CS sui pin qui sotto.
-#if CONFIG_IDF_TARGET_ESP32C3  // ESP32-C3 Super Mini (quella della custodia)
+#if !CONFIG_IDF_TARGET_ESP32C3
+#error "Scheda sbagliata: in Tools > Board scegli ESP32C3 Dev Module"
+#endif
 #define PIN_SDA 6
 #define PIN_SCL 7
 #define PIN_TOUCH 5
 #define MX_PIN_DIN 10
 #define MX_PIN_CLK 4
 #define MX_PIN_CS 3
-#elif CONFIG_IDF_TARGET_ESP32S3  // ESP32-S3 DevKit (N16R8)
-#define PIN_SDA 8
-#define PIN_SCL 9
-#define PIN_TOUCH 4
-#define MX_PIN_DIN 11
-#define MX_PIN_CLK 12
-#define MX_PIN_CS 10
-#else  // ESP32 classico (DevKit WROOM-32)
-#define PIN_SDA 21
-#define PIN_SCL 22
-#define PIN_TOUCH 4
-#define MX_PIN_DIN 23
-#define MX_PIN_CLK 18
-#define MX_PIN_CS 5
-#endif
 
 // ---------- Matrice ----------
 // Modulo "4 in 1" rosso: di solito e' FC16_HW. Se il testo esce a specchio, sottosopra o a pezzi,

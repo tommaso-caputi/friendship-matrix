@@ -5,7 +5,7 @@
 //  matrice, fili e alimentazione funzionano, e quale MX_HW_TYPE usare.
 //
 //  Collegamenti (ESP32-C3 Super Mini), uguali al firmware vero:
-//    VCC -> 5V    GND -> G    DIN -> 10    CS -> 3    CLK -> 4
+//    VCC -> 3V3   GND -> G    DIN -> 10    CS -> 3    CLK -> 4
 //    + condensatore 220-470 uF tra VCC e GND vicino alla matrice
 //
 //  Librerie: MD_Parola, MD_MAX72XX
@@ -19,19 +19,10 @@
 #include <MD_Parola.h>
 #include <MD_MAX72xx.h>
 
-#if CONFIG_IDF_TARGET_ESP32C3  // ESP32-C3 Super Mini
+// ESP32-C3 Super Mini
 #define PIN_DIN 10
 #define PIN_CLK 4
 #define PIN_CS 3
-#elif CONFIG_IDF_TARGET_ESP32S3
-#define PIN_DIN 11
-#define PIN_CLK 12
-#define PIN_CS 10
-#else  // ESP32 classico
-#define PIN_DIN 23
-#define PIN_CLK 18
-#define PIN_CS 5
-#endif
 #define DEVICES 4
 #define COLS (DEVICES * 8)
 

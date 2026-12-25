@@ -101,12 +101,6 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .hint.warn { color: #ffc400; }
 .center { text-align: center; }
 
-.palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.swatch { aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; padding: 0; position: relative; }
-.swatch.selected { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
-.swatch.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); overflow: hidden; }
-.swatch.custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-
 /* ---------- foglio dal basso ---------- */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; z-index: 10; animation: fade 0.2s; }
 .sheet {
@@ -166,12 +160,6 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 /* ---------- app Bluetooth ---------- */
 .subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .connect { display: flex; flex-direction: column; gap: 14px; padding: 48px 0; }
-.wifi-card { flex-direction: row; align-items: center; gap: 14px; }
-.wifi-card h2 { font-size: 17px; }
-.wifi-icon { flex: none; color: var(--muted); }
-.wifi-icon.ok { color: #4cd964; }
-.wifi-icon.wait { color: #ffc400; animation: blink 1s infinite; }
-.wifi-card.fail .wifi-icon { color: var(--danger); }
 .center-card { align-items: center; text-align: center; padding: 28px 16px; }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -288,7 +276,6 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .name-row button { flex: none; width: auto; padding: 0 20px; }
 
 /* ---------- matrice ---------- */
-.tabs.three { grid-template-columns: repeat(3, 1fr); background: var(--bg); }
 .matrix-preview { width: 100%; display: block; background: #0d0908; border-radius: 12px; padding: 8px; box-sizing: border-box; }
 input[type='range'] { padding: 0; border: 0; background: none; accent-color: var(--accent); width: 100%; }
 
@@ -300,12 +287,10 @@ input:focus::placeholder { color: transparent; }
 .incoming-text-msg { font-size: 22px; padding: 0 28px; overflow-wrap: anywhere; }
 
 /* disegno */
-.tabs.four { grid-template-columns: repeat(4, 1fr); background: var(--bg); }
 .draw-editor { touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .button-row { display: flex; gap: 8px; }
 .button-row button { flex: 1; padding: 11px; font-size: 15px; }
 .incoming-draw { padding: 0 20px; margin-top: 10px; }
-.matrix-card .tabs:not(.four) { background: var(--bg); }
 
 /* guida "Come si usa" */
 .sheet.help p, .sheet.help li { font-size: 15px; line-height: 1.45; }

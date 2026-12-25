@@ -97,8 +97,6 @@ Weather weatherNow() {
   return w;
 }
 
-bool weatherHasPlace() { return hasPlace; }
-
 void weatherConfigure(JsonVariantConst c) {
   if (!c["lat"].is<float>() || !c["lon"].is<float>()) return;
   float la = constrain(c["lat"].as<float>(), -90.0f, 90.0f);

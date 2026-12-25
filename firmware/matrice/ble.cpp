@@ -7,9 +7,6 @@
 #include "display.h"
 #include <BLEDevice.h>
 #include <BLEServer.h>
-#if !defined(CONFIG_NIMBLE_ENABLED)
-#include <BLE2902.h>
-#endif
 #include <WiFi.h>
 #include <ArduinoJson.h>
 
@@ -234,9 +231,6 @@ void bleBegin() {
 
   BLEService *svc = server->createService(BLE_SERVICE_UUID);
   tx = svc->createCharacteristic(BLE_TX_UUID, BLECharacteristic::PROPERTY_NOTIFY);
-#if !defined(CONFIG_NIMBLE_ENABLED)
-  tx->addDescriptor(new BLE2902());  // con NimBLE (C3, S3) lo aggiunge da solo
-#endif
   BLECharacteristic *rx = svc->createCharacteristic(BLE_RX_UUID, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);  // NR = senza conferma, per i salti
   rx->setCallbacks(new RxCb());
   svc->start();
