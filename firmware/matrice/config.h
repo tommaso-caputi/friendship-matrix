@@ -59,7 +59,7 @@
 #include "secrets.h"
 #else
 // Broker pubblico di prova: chiunque conosca il nome del gruppo vede i tocchi.
-// Va bene per i test, poi passa a HiveMQ Cloud con secrets.h.
+// Va bene per i test, poi passa a un broker privato con secrets.h.
 #define MQTT_HOST "broker.hivemq.com"
 #define MQTT_PORT 1883
 #define MQTT_TLS 0

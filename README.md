@@ -113,7 +113,7 @@ npm run deploy               # compila e pubblica su GitHub Pages
 ```
 
 Nell'app l'indirizzo del broker è quello **WebSocket**: `wss://broker.hivemq.com:8884/mqtt` per quello di prova,
-`wss://<cluster>.s1.eu.hivemq.cloud:8884/mqtt` per HiveMQ Cloud.
+`wss://<deployment>.emqxsl.com:8084/mqtt` per EMQX Serverless.
 
 ## Da fare
 
@@ -150,6 +150,7 @@ e l'app mostra un'animazione a schermo intero (cuore che batte, poi il nome). De
 
 ## Passare al broker privato (prima di regalarla)
 
-1. Crea un cluster gratuito su [HiveMQ Cloud](https://console.hivemq.cloud) e un utente in *Access Management*.
+1. Crea un deployment **Serverless** gratuito su [EMQX Cloud](https://cloud.emqx.com) (Spend Limit a 0) e un utente in *Authentication*.
+   (HiveMQ Cloud Serverless, il piano gratuito di HiveMQ, chiude il 31/12/2026.)
 2. Copia `secrets.example.h` in `secrets.h` e inserisci host, utente e password (`secrets.h` non va condiviso né messo su GitHub).
 3. Ricompila: la connessione passa in TLS automaticamente.
